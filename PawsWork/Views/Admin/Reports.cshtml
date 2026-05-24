@@ -1,0 +1,222 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Báo cáo & Thống kê";
+    ViewData["ActivePage"] = "reports";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Báo Cáo & Thống Kê 📈</div>
+        <div class="page-sub">Phân tích hiệu suất vận hành quán</div>
+    </div>
+    <div style="display:flex;gap:8px">
+        <select class="form-select" style="width:130px;padding:7px 12px;font-size:12px"
+                onchange="showToast('Đã đổi kỳ báo cáo')">
+            <option>Tháng 4/2025</option>
+            <option>Tháng 3/2025</option>
+            <option>Tháng 2/2025</option>
+        </select>
+        <button class="btn btn-green btn-sm" onclick="showToast('Đang xuất báo cáo PDF...','info')">📤 Xuất PDF</button>
+    </div>
+</div>
+
+<div class="g4 mb-16">
+    <div class="stat-card sc-green"><div class="stat-icon">💰</div><div class="stat-val">₫8.4M</div><div class="stat-lbl">Doanh thu tháng 4</div><div class="stat-chg chg-up">↑ 22% vs T3</div></div>
+    <div class="stat-card sc-orange"><div class="stat-icon">🐾</div><div class="stat-val">47</div><div class="stat-lbl">Thú cưng hoạt động</div><div class="stat-chg chg-up">↑ 12%</div></div>
+    <div class="stat-card sc-blue"><div class="stat-icon">📅</div><div class="stat-val">412h</div><div class="stat-lbl">Tổng giờ làm</div><div class="stat-chg chg-neu">= tháng trước</div></div>
+    <div class="stat-card sc-pink"><div class="stat-icon">⭐</div><div class="stat-val">4.7</div><div class="stat-lbl">Rating trung bình</div><div class="stat-chg chg-up">↑ 0.2</div></div>
+</div>
+
+<div class="g2">
+    <div class="card">
+        <div class="card-hd"><span class="card-title">Doanh thu 6 tháng gần nhất</span></div>
+        <div class="bar-chart" style="height:120px" id="rpt-chart"></div>
+        <div class="bar-lbls" id="rpt-chart-lbls"></div>
+    </div>
+    <div class="card">
+        <div class="card-hd"><span class="card-title">Phân bổ loài thú cưng</span></div>
+        <div style="display:flex;align-items:center;gap:16px">
+            <svg width="110" height="110" viewBox="0 0 36 36" style="flex-shrink:0">
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--border)" stroke-width="4" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--orange)" stroke-width="4" stroke-dasharray="40 60" stroke-dashoffset="25" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--green)"  stroke-width="4" stroke-dasharray="36 64" stroke-dashoffset="-15" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--pink)"   stroke-width="4" stroke-dasharray="24 76" stroke-dashoffset="-51" />
+                <text x="18" y="19" text-anchor="middle" font-size="4" font-weight="700" fill="var(--brown-dark)">47 bé</text>
+            </svg>
+            <div style="flex:1;display:flex;flex-direction:column;gap:9px">
+                <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:50%;background:var(--orange)"></div><span style="font-size:12px;flex:1">Mèo — 19 bé</span><span style="font-size:12px;font-weight:700">40%</span></div>
+                <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:50%;background:var(--green)"></div><span style="font-size:12px;flex:1">Chó — 17 bé</span><span style="font-size:12px;font-weight:700">36%</span></div>
+                <div style="display:flex;align-items:center;gap:8px"><div style="width:10px;height:10px;border-radius:50%;background:var(--pink)"></div><span style="font-size:12px;flex:1">Khác — 11 bé</span><span style="font-size:12px;font-weight:700">24%</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-hd"><span class="card-title">Top 5 thú cưng làm việc nhiều nhất tháng 4</span></div>
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Thú cưng</th><th>Chủ nuôi</th><th>Số ca</th><th>Tổng giờ</th><th>Thu nhập</th><th>Rating</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span style="font-size:16px">🥇</span></td>
+                    <td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">🐱</span><div><div style="font-weight:700;font-size:12px">Mochi</div><div style="font-size:10px;color:var(--text-light)">British Shorthair</div></div></div></td>
+                    <td>Linh N.</td><td>22</td><td>88h</td>
+                    <td style="font-weight:700;color:var(--green-dark)">₫1,470,000</td>
+                    <td><div class="stars"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span> <span style="font-size:10px">5.0</span></div></td>
+                </tr>
+                <tr>
+                    <td><span style="font-size:16px">🥈</span></td>
+                    <td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">🐈</span><div><div style="font-weight:700;font-size:12px">Pudding</div><div style="font-size:10px;color:var(--text-light)">Maine Coon</div></div></div></td>
+                    <td>Linh N.</td><td>18</td><td>72h</td>
+                    <td style="font-weight:700;color:var(--green-dark)">₫1,160,000</td>
+                    <td><div class="stars"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span> <span style="font-size:10px">4.0</span></div></td>
+                </tr>
+                <tr>
+                    <td><span style="font-size:16px">🥉</span></td>
+                    <td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">🐶</span><div><div style="font-weight:700;font-size:12px">Rex</div><div style="font-size:10px;color:var(--text-light)">Đức Mục Tử</div></div></div></td>
+                    <td>Hùng T.</td><td>15</td><td>60h</td>
+                    <td style="font-weight:700;color:var(--green-dark)">₫950,000</td>
+                    <td><div class="stars"><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star filled">★</span><span class="star">★</span> <span style="font-size:10px">4.2</span></div></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let reportData = null;
+        let selectedYear = new Date().getFullYear();
+        let selectedMonth = new Date().getMonth() + 1;
+
+        async function loadReports() {
+            const res = await fetch(`/api/admin/reports?year=${selectedYear}&month=${selectedMonth}`);
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            reportData = await res.json();
+            renderStats();
+            renderChart();
+            renderSpecies();
+            renderTop5();
+        }
+
+        function formatMoney(n) {
+            if (n >= 1000000) return '₫' + (n/1000000).toFixed(1) + 'M';
+            if (n >= 1000) return '₫' + Math.round(n/1000) + 'K';
+            return '₫' + n.toLocaleString('vi-VN');
+        }
+
+        function renderStats() {
+            const s = reportData.stats;
+            const chg = s.revenueChange;
+            document.querySelectorAll('.stat-val')[0].textContent = formatMoney(s.revenueMonth);
+            document.querySelectorAll('.stat-chg')[0].textContent =
+                `${chg >= 0 ? '↑' : '↓'} ${Math.abs(chg)}% vs tháng trước`;
+            document.querySelectorAll('.stat-chg')[0].className =
+                `stat-chg ${chg >= 0 ? 'chg-up' : 'chg-dn'}`;
+            document.querySelectorAll('.stat-val')[1].textContent = s.activePets;
+            document.querySelectorAll('.stat-val')[2].textContent = s.totalBookings + ' ca';
+            document.querySelectorAll('.stat-val')[3].textContent = s.avgRating > 0 ? s.avgRating : '—';
+        }
+
+        function renderChart() {
+            const chart = reportData.revenueChart;
+            const max = Math.max(...chart.map(c => c.value), 1);
+            const el = document.getElementById('rpt-chart');
+            const le = document.getElementById('rpt-chart-lbls');
+            if (!el) return;
+            el.innerHTML = chart.map((c, i) =>
+                `<div class="bar-grp">
+                    <div class="bar bar-rev" title="${formatMoney(c.value)}"
+                         style="height:${Math.max(Math.round(c.value/max*100),2)}%;
+                                background:${i===chart.length-1?'var(--orange)':'var(--brown-light)'}">
+                    </div>
+                 </div>`).join('');
+            le.innerHTML = chart.map(c => `<span class="bar-lbl">${c.label}</span>`).join('');
+        }
+
+        function renderSpecies() {
+            const groups = reportData.speciesGroups;
+            const total = groups.reduce((s, g) => s + g.count, 0) || 1;
+            const colors = { cat:'var(--orange)', dog:'var(--green)', rabbit:'var(--pink)', other:'var(--blue)' };
+            const names  = { cat:'Mèo', dog:'Chó', rabbit:'Thỏ', other:'Khác' };
+
+            // SVG donut
+            const svg = document.querySelector('svg');
+            if (svg) {
+                let offset = 25;
+                const circles = groups.map(g => {
+                    const pct = Math.round(g.count / total * 100);
+                    const c = `<circle cx="18" cy="18" r="15.9" fill="none"
+                        stroke="${colors[g.species] || 'var(--blue)'}" stroke-width="4"
+                        stroke-dasharray="${pct} ${100-pct}" stroke-dashoffset="${-offset+25}"/>`;
+                    offset += pct;
+                    return c;
+                }).join('');
+                svg.innerHTML = `
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--border)" stroke-width="4"/>
+                    ${circles}
+                    <text x="18" y="19" text-anchor="middle" font-size="4" font-weight="700"
+                          fill="var(--brown-dark)">${total} bé</text>`;
+            }
+
+            // Legend
+            const legend = document.querySelector('svg').nextElementSibling;
+            if (legend) {
+                legend.innerHTML = groups.map(g => {
+                    const pct = Math.round(g.count / total * 100);
+                    return `<div style="display:flex;align-items:center;gap:8px">
+                        <div style="width:10px;height:10px;border-radius:50%;background:${colors[g.species]||'var(--blue)'}"></div>
+                        <span style="font-size:12px;flex:1">${names[g.species]||g.species} — ${g.count} bé</span>
+                        <span style="font-size:12px;font-weight:700">${pct}%</span>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function renderTop5() {
+            const tbody = document.querySelector('tbody');
+            if (!tbody) return;
+            const medals = ['🥇','🥈','🥉','4️⃣','5️⃣'];
+            tbody.innerHTML = reportData.top5.map((p, i) => {
+                const stars = [1,2,3,4,5].map(s =>
+                    `<span class="star ${s<=Math.round(p.rating)?'filled':''}">★</span>`).join('');
+                return `<tr>
+                    <td><span style="font-size:16px">${medals[i]}</span></td>
+                    <td><div style="display:flex;align-items:center;gap:8px">
+                        <span style="font-size:18px">${p.emoji}</span>
+                        <div><div style="font-weight:700;font-size:12px">${p.name}</div>
+                        <div style="font-size:10px;color:var(--text-light)">${p.breed}</div></div>
+                    </div></td>
+                    <td style="font-size:12px">${p.owner}</td>
+                    <td>${p.shifts}</td>
+                    <td>${p.totalHours}h</td>
+                    <td style="font-weight:700;color:var(--green-dark)">${formatMoney(p.totalCost)}</td>
+                    <td><div class="stars">${stars} <span style="font-size:10px">${p.rating.toFixed(1)}</span></div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        // Đổi tháng
+        function changeMonth(val) {
+            const parts = val.split('/');
+            selectedMonth = parseInt(parts[0]);
+            selectedYear = parseInt(parts[1]);
+            loadReports();
+        }
+
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation='tIn .28s ease reverse'; setTimeout(()=>t.remove(),280); }, 3200);
+        }
+
+        window.addEventListener('load', loadReports);
+    </script>
+}
+}

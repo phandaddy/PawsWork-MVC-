@@ -1,0 +1,263 @@
+﻿@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "Đặt Lịch";
+    ViewData["ActivePage"] = "booking";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title">Đặt Lịch 📅</div>
+        <div class="page-sub">Chọn ngày và ca làm việc cho thú cưng</div>
+    </div>
+</div>
+
+<div class="grid-2" style="gap:24px">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Chọn Ngày</span>
+            <div class="month-nav">
+                <button onclick="prevMonth()">‹</button>
+                <span id="cal-month-label">Tháng 4, 2025</span>
+                <button onclick="nextMonth()">›</button>
+            </div>
+        </div>
+        <div class="cal-header" id="cal-day-names"></div>
+        <div class="calendar" id="cal-grid"></div>
+        <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--orange-soft)"></div><span style="font-size:12px">Hôm nay</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--brown)"></div><span style="font-size:12px">Đã chọn</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--green-soft)"></div><span style="font-size:12px">Có lịch</span></div>
+        </div>
+    </div>
+    <div>
+        <div class="card" id="booking-details-card">
+            <div class="card-header"><span class="card-title">Chi Tiết Đặt Lịch</span></div>
+            <div id="booking-details-content">
+                <div class="empty-state"><div class="empty-icon">📅</div><p>Vui lòng chọn ngày từ lịch để bắt đầu đặt lịch</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:24px">
+    <div class="card-header"><span class="card-title">Lịch Đã Đặt</span></div>
+    <div id="bookings-list"></div>
+</div>
+
+@section Scripts {
+    <script>
+        let pets = [];
+        let bookings = [];
+        let shifts = [];
+        let shiftCapacities = [];
+
+        const MONTHS_VN = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+        const DAYS_VN = ['CN','T2','T3','T4','T5','T6','T7'];
+        const now = new Date();
+        let calYear = now.getFullYear(), calMonth = now.getMonth();
+        let selectedDate = null, selectedShift = null, selectedPetForBooking = null, foodOption = false;
+
+        // ── LOAD DATA ──
+        async function loadCalendar() {
+            const res = await fetch('/api/owner/calendar');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+            pets = data.pets;
+            bookings = data.bookings;
+            shifts = data.shifts;
+            shiftCapacities = data.shiftCapacities;
+            renderCalendar();
+            renderBookingsList();
+        }
+
+        // ── CALENDAR ──
+        function renderCalendar() {
+            const label = document.getElementById('cal-month-label');
+            if (label) label.textContent = `${MONTHS_VN[calMonth]}, ${calYear}`;
+            const dayNamesEl = document.getElementById('cal-day-names');
+            if (dayNamesEl) dayNamesEl.innerHTML = DAYS_VN.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+            const grid = document.getElementById('cal-grid');
+            if (!grid) return;
+            const todayStr = new Date().toISOString().split('T')[0];
+            const firstDay = new Date(calYear, calMonth, 1).getDay();
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+            const bookedDates = new Set(bookings.filter(b => b.status !== 'cancelled').map(b => b.date));
+            let cells = [];
+            for (let i = firstDay - 1; i >= 0; i--)
+                cells.push(`<div class="cal-day other">${prevMonthDays - i}</div>`);
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const isPast = dateStr < todayStr;
+                const isSelected = dateStr === selectedDate;
+                const isToday = dateStr === todayStr;
+                const hasBooking = bookedDates.has(dateStr);
+                let cls = 'cal-day';
+                if (isPast) cls += ' past';
+                else if (isSelected) cls += ' selected';
+                else if (isToday) cls += ' today';
+                if (hasBooking && !isSelected && !isToday) cls += ' has-event';
+                cells.push(`<div class="${cls}" ${!isPast ? `onclick="selectDate('${dateStr}')"` : ''}>${d}</div>`);
+            }
+            const remaining = (7 - cells.length % 7) % 7;
+            for (let d = 1; d <= remaining; d++)
+                cells.push(`<div class="cal-day other">${d}</div>`);
+            grid.innerHTML = cells.join('');
+        }
+
+        function prevMonth() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+        function nextMonth() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+        function selectDate(dateStr) { selectedDate = dateStr; selectedShift = null; foodOption = false; renderCalendar(); renderBookingDetails(); }
+        function selectShift(shiftId) { selectedShift = shiftId; renderBookingDetails(); }
+
+        // ── BOOKING DETAILS ──
+        function renderBookingDetails() {
+            const container = document.getElementById('booking-details-content');
+            if (!container || !selectedDate) return;
+            const [y, m, d] = selectedDate.split('-');
+            const dateLabel = `${parseInt(d)} tháng ${parseInt(m)}, ${y}`;
+
+            container.innerHTML = `
+                <div style="font-size:13px;font-weight:700;color:var(--brown);margin-bottom:12px">📅 ${dateLabel}</div>
+                <div style="font-size:13px;font-weight:700;color:var(--brown-dark);margin-bottom:8px">Chọn Ca Làm</div>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+                    ${shifts.map(s => {
+                        const cap = shiftCapacities.find(c => c.shiftId === s.id && c.workDate === selectedDate);
+                        const max = cap?.maxCapacity ?? 20;
+                        const occupied = cap?.bookedCount ?? 0;
+                        const pct = Math.round(occupied / max * 100);
+                        const isFull = occupied >= max;
+                        const isSelected = selectedShift === s.id;
+                        return `<div class="shift-card ${isSelected ? 'selected' : ''} ${isFull ? 'disabled' : ''}"
+                            onclick="${isFull ? '' : `selectShift(${s.id})`}"
+                            style="cursor:${isFull ? 'not-allowed' : 'pointer'};opacity:${isFull ? '.6' : '1'}">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                                <div>
+                                    <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">${s.name}</div>
+                                    <div style="font-size:12px;color:var(--text-light)">${s.startTime} – ${s.endTime}</div>
+                                </div>
+                                <div style="text-align:right">
+                                    <div style="font-size:13px;font-weight:700;color:var(--green-dark)">₫${s.basePayVnd.toLocaleString('vi-VN')}</div>
+                                    ${isFull ? '<div style="font-size:11px;color:#D4574A;font-weight:700">Hết chỗ</div>' : ''}
+                                </div>
+                            </div>
+                            <div class="shift-capacity">Đã đăng ký: ${occupied}/${max} thú cưng</div>
+                            <div class="capacity-bar"><div class="capacity-fill ${pct>=100?'full':pct>=80?'warning':''}" style="width:${pct}%"></div></div>
+                        </div>`;
+                    }).join('')}
+                </div>
+                ${selectedShift ? `
+                    <div style="font-size:13px;font-weight:700;color:var(--brown-dark);margin-bottom:8px">Chọn Thú Cưng</div>
+                    ${pets.length === 0
+                        ? `<div style="font-size:13px;color:var(--text-light);margin-bottom:12px">Chưa có thú cưng được duyệt</div>`
+                        : `<select class="form-select" id="booking-pet-select" style="margin-bottom:12px" onchange="selectedPetForBooking=parseInt(this.value)">
+                            <option value="">-- Chọn thú cưng --</option>
+                            ${pets.map(p => `<option value="${p.id}">${p.emoji} ${p.name} (${p.breed})</option>`).join('')}
+                           </select>`
+                    }
+                    <div style="font-size:13px;font-weight:700;color:var(--brown-dark);margin-bottom:8px">Tuỳ Chọn Ăn Uống</div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--cream);border-radius:var(--radius-md);margin-bottom:16px;cursor:pointer" onclick="toggleFood()">
+                        <input type="checkbox" id="food-checkbox" style="width:18px;height:18px;accent-color:var(--brown)">
+                        <div><div style="font-size:14px;font-weight:700">Cho Ăn Tại Quán (+10,000đ)</div><div style="font-size:12px;color:var(--text-light)">Nhân viên sẽ chuẩn bị bữa ăn cho bé</div></div>
+                    </div>
+                    <div class="cost-panel">
+                        <div class="cost-row"><span>Phí ca làm</span><span>₫${shifts.find(s=>s.id===selectedShift)?.basePayVnd.toLocaleString('vi-VN')}</span></div>
+                        <div class="cost-row" id="food-cost-row" style="display:none"><span>Phí ăn uống</span><span>₫10,000</span></div>
+                        <div class="cost-total"><span>Tổng Chi Phí</span><span id="booking-total">₫${shifts.find(s=>s.id===selectedShift)?.basePayVnd.toLocaleString('vi-VN')}</span></div>
+                    </div>
+                    <div style="margin-top:12px;font-size:12px;color:var(--text-light)">⚠️ Hủy miễn phí nếu hủy trước 8 tiếng. Hủy muộn hơn: phạt 30,000đ.</div>
+                    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px" onclick="submitBooking()">Xác Nhận Đặt Lịch →</button>
+                ` : ''}
+            `;
+        }
+
+        function toggleFood() {
+            foodOption = !foodOption;
+            const cb = document.getElementById('food-checkbox');
+            if (cb) cb.checked = foodOption;
+            const row = document.getElementById('food-cost-row');
+            if (row) row.style.display = foodOption ? 'flex' : 'none';
+            const shift = shifts.find(s => s.id === selectedShift);
+            const base = shift?.basePayVnd ?? 60000;
+            const total = document.getElementById('booking-total');
+            if (total) total.textContent = `₫${(base + (foodOption ? 10000 : 0)).toLocaleString('vi-VN')}`;
+        }
+
+        async function submitBooking() {
+            if (!selectedPetForBooking) { showToast('Vui lòng chọn thú cưng!', 'warn'); return; }
+            const res = await fetch('/api/owner/bookings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    petId: selectedPetForBooking,
+                    shiftId: selectedShift,
+                    workDate: selectedDate,
+                    includeFood: foodOption
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(`📅 Đã đặt lịch thành công! Đang chờ xác nhận.`, 'success');
+                selectedDate = null; selectedShift = null; foodOption = false; selectedPetForBooking = null;
+                await loadCalendar();
+                document.getElementById('booking-details-content').innerHTML =
+                    '<div class="empty-state"><div class="empty-icon">📅</div><p>Vui lòng chọn ngày từ lịch để đặt lịch mới</p></div>';
+            } else {
+                showToast(data.message || 'Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        async function cancelBooking(bookingId) {
+            if (!confirm('Xác nhận hủy lịch này?\n\n⚠️ Hủy muộn có thể bị phạt 30,000đ.')) return;
+            const res = await fetch(`/api/owner/bookings/${bookingId}/cancel`, { method: 'PUT' });
+            const data = await res.json();
+            if (res.ok) {
+                showToast('❌ Đã hủy lịch thành công.', 'success');
+                await loadCalendar();
+            } else {
+                showToast(data.message || 'Không thể hủy lịch!', 'error');
+            }
+        }
+
+        // ── BOOKINGS LIST ──
+        function renderBookingsList() {
+            const container = document.getElementById('bookings-list');
+            if (!container) return;
+            const sorted = [...bookings].sort((a, b) => b.date.localeCompare(a.date));
+            if (sorted.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>Chưa có lịch nào được đặt</p></div>';
+                return;
+            }
+            const statusMap = { confirmed:'badge-approved', pending:'badge-pending', cancelled:'badge-rejected' };
+            const statusText = { confirmed:'Đã Xác Nhận', pending:'Chờ Xác Nhận', cancelled:'Đã Hủy' };
+            const bgMap = { confirmed:'var(--green-pale)', pending:'var(--orange-pale)', cancelled:'#FDE8E8' };
+            container.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px">' +
+                sorted.map(b => `
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px;background:${bgMap[b.status]};border-radius:var(--radius-md)">
+                        <span style="font-size:22px">${b.petEmoji}</span>
+                        <div style="flex:1">
+                            <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">${b.petName} — ${b.shiftLabel}</div>
+                            <div style="font-size:11px;color:var(--text-light)">${b.date} · ₫${b.cost.toLocaleString('vi-VN')} ${b.includeFood ? '· 🍽️ Có ăn' : ''}</div>
+                        </div>
+                        <span class="badge ${statusMap[b.status]}">${statusText[b.status]}</span>
+                        ${b.canCancel && b.status !== 'cancelled'
+                            ? `<button class="btn btn-outline btn-sm" style="font-size:11px;padding:4px 10px" onclick="cancelBooking(${b.id})">Hủy</button>`
+                            : ''}
+                    </div>
+                `).join('') + '</div>';
+        }
+
+        function formatMoney(n) { return '₫' + n.toLocaleString('vi-VN'); }
+
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadCalendar);
+    </script>
+}

@@ -1,0 +1,233 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Thanh Toán";
+    ViewData["ActivePage"] = "payments";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Thanh Toán 🧾</div>
+        <div class="page-sub">Hóa đơn ca làm — thanh toán tự động sau mỗi buổi</div>
+    </div>
+    <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="showToast('Đang xuất danh sách...','info')">📤 Xuất Excel</button>
+        <button class="btn btn-orange btn-sm" onclick="openCreateInvoice()">+ Tạo hóa đơn</button>
+    </div>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card sc-green"><div class="stat-icon">✅</div><div class="stat-val" id="inv-paid">8</div><div class="stat-lbl">Đã thanh toán</div></div>
+    <div class="stat-card sc-orange"><div class="stat-icon">⏳</div><div class="stat-val" id="inv-pend">3</div><div class="stat-lbl">Chờ thanh toán</div></div>
+    <div class="stat-card sc-pink"><div class="stat-icon">❌</div><div class="stat-val" id="inv-over">1</div><div class="stat-lbl">Quá hạn</div></div>
+    <div class="stat-card sc-blue"><div class="stat-icon">💰</div><div class="stat-val" id="inv-total">₫730K</div><div class="stat-lbl">Tổng hóa đơn tháng 4</div></div>
+</div>
+
+<div class="success-banner">✅ Hệ thống tự động tạo hóa đơn sau mỗi ca làm hoàn thành. Chủ nuôi sẽ nhận thông báo qua app ngay lập tức.</div>
+
+<div class="card">
+    <div class="card-hd">
+        <span class="card-title">Danh sách hóa đơn</span>
+        <div style="display:flex;gap:6px" id="inv-chips">
+            <div class="chip active" onclick="filterInvoices('all',this)">Tất cả</div>
+            <div class="chip green"  onclick="filterInvoices('paid',this)">Đã TT ✅</div>
+            <div class="chip"        onclick="filterInvoices('pending',this)">Chờ TT ⏳</div>
+            <div class="chip red"    onclick="filterInvoices('overdue',this)">Quá hạn ❌</div>
+        </div>
+    </div>
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr><th>Mã HĐ</th><th>Ca làm</th><th>Thú cưng</th><th>Chủ nuôi</th><th>Ngày</th><th>Số tiền</th><th>Trạng thái</th><th>Hành động</th></tr>
+            </thead>
+            <tbody id="invoices-tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal xem hóa đơn -->
+<div class="modal-overlay" id="modal-invoice">
+    <div class="modal" style="max-width:500px">
+        <div class="modal-hd">
+            <div class="modal-title" id="inv-modal-title">🧾 Hóa đơn</div>
+            <div class="modal-close" onclick="closeModal('modal-invoice')">✕</div>
+        </div>
+        <div class="modal-body" id="inv-body"></div>
+    </div>
+</div>
+
+<!-- Modal tạo hóa đơn -->
+<div class="modal-overlay" id="modal-create-inv">
+    <div class="modal" style="max-width:420px">
+        <div class="modal-hd">
+            <div class="modal-title">+ Tạo hóa đơn thủ công</div>
+            <div class="modal-close" onclick="closeModal('modal-create-inv')">✕</div>
+        </div>
+        <div class="modal-body">
+            <div class="form-group"><label class="form-label">Thú cưng</label>
+                <select class="form-select"><option>🐱 Mochi</option><option>🐈 Pudding</option><option>🐶 Bông</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">Ca làm</label>
+                <select class="form-select"><option>Ca Sáng 09–13h</option><option>Ca Chiều 13–17h</option><option>Ca Tối 17–21h</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">Số tiền (₫)</label>
+                <input type="number" class="form-input" value="60000">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-create-inv')">Hủy</button>
+                <button class="btn btn-primary btn-sm" onclick="createInvoice()">Tạo hóa đơn</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let invoices = [];
+        let currentFilter = 'all';
+
+        async function loadPayments(filter) {
+            currentFilter = filter || 'all';
+            const res = await fetch(`/api/admin/payments?status=${currentFilter}`);
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+            invoices = data.invoices;
+
+            document.getElementById('inv-paid').textContent = data.counts.paid;
+            document.getElementById('inv-pend').textContent = data.counts.pending;
+            document.getElementById('inv-over').textContent = data.counts.overdue;
+            document.getElementById('inv-total').textContent =
+                '₫' + Math.round(data.counts.total / 1000) + 'K';
+
+            renderInvoices();
+        }
+
+        function renderInvoices() {
+            const tbody = document.getElementById('invoices-tbody');
+            if (!tbody) return;
+            const stMap = {
+                completed: { cls:'bg-ok',   lbl:'Đã TT ✓' },
+                pending:   { cls:'bg-pend', lbl:'Chờ TT ⏳' },
+                overdue:   { cls:'bg-rej',  lbl:'Quá hạn ❌' }
+            };
+            if (!invoices.length) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-light)">Không có hóa đơn nào</td></tr>';
+                return;
+            }
+            tbody.innerHTML = invoices.map(inv => {
+                const st    = stMap[inv.status] || { cls:'bg-info', lbl:'?' };
+                const total = inv.amount + (inv.foodCost || 0);
+                return `<tr>
+                    <td style="font-weight:700;color:var(--brown)">${inv.id}</td>
+                    <td style="font-size:12px">${inv.shift}</td>
+                    <td style="font-size:12px">${inv.petEmoji} ${inv.pet}</td>
+                    <td style="font-size:12px">${inv.owner}</td>
+                    <td style="font-size:12px">${inv.date}</td>
+                    <td style="font-weight:700">₫${total.toLocaleString('vi-VN')}</td>
+                    <td><span class="badge ${st.cls}">${st.lbl}</span></td>
+                    <td><div class="tbl-act">
+                        <button class="btn btn-ghost btn-xs" onclick="viewInvoice('${inv.id}')">Xem</button>
+                        ${inv.status === 'completed'
+                            ? `<button class="btn btn-ghost btn-xs" onclick="showToast('Đang in...','info')">🖨️ In</button>` : ''}
+                        ${inv.status === 'pending'
+                            ? `<button class="btn btn-primary btn-xs" onclick="markPaid(${inv.txId})">Xác nhận TT</button>` : ''}
+                        ${inv.status === 'overdue'
+                            ? `<button class="btn btn-danger btn-xs" onclick="showToast('Đã gửi nhắc!','warn')">🚨 Nhắc</button>` : ''}
+                    </div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function filterInvoices(f, el) {
+            document.querySelectorAll('#inv-chips .chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            loadPayments(f);
+        }
+
+        async function markPaid(txId) {
+            const res = await fetch(`/api/admin/payments/${txId}/mark-paid`, { method: 'PUT' });
+            if (res.ok) {
+                showToast('✅ Đã xác nhận thanh toán!', 'success');
+                await loadPayments(currentFilter);
+            } else showToast('Có lỗi xảy ra!', 'error');
+        }
+
+        function viewInvoice(id) {
+            const inv = invoices.find(i => i.id === id);
+            if (!inv) return;
+            const total = inv.amount + (inv.foodCost || 0);
+            const stMap = { completed:'bg-ok', pending:'bg-pend', overdue:'bg-rej' };
+            const stLbl = { completed:`✓ ĐÃ THANH TOÁN — ${inv.paidAt}`, pending:'⏳ CHỜ THANH TOÁN', overdue:'❌ QUÁ HẠN' };
+            document.getElementById('inv-modal-title').textContent = `🧾 Hóa đơn ${id}`;
+            document.getElementById('inv-body').innerHTML = `
+                <div style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;margin-bottom:14px">
+                    <div style="background:var(--brown-dark);color:#fff;padding:16px 20px;
+                                display:flex;justify-content:space-between;align-items:center">
+                        <div>
+                            <div style="font-size:18px;font-weight:600">PawsWork Café</div>
+                            <div style="font-size:11px;opacity:.7">123 Nguyễn Huệ, Q1, TP.HCM</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div style="font-size:20px;font-weight:800">${id}</div>
+                            <div style="font-size:11px;opacity:.7">${inv.date}</div>
+                        </div>
+                    </div>
+                    <div style="padding:16px 20px">
+                        <div style="display:flex;flex-direction:column;gap:0">
+                            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+                                <span style="color:var(--text-light)">Thú cưng</span>
+                                <span style="font-weight:700">${inv.petEmoji} ${inv.pet}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+                                <span style="color:var(--text-light)">Chủ nuôi</span>
+                                <span style="font-weight:700">${inv.owner}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+                                <span style="color:var(--text-light)">Ca làm</span>
+                                <span style="font-weight:700">${inv.shift}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+                                <span style="color:var(--text-light)">Số tiền</span>
+                                <span style="font-weight:700">₫${inv.amount.toLocaleString('vi-VN')}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:800;color:var(--brown-dark)">
+                                <span>Tổng cộng</span>
+                                <span style="color:var(--green-dark)">₫${total.toLocaleString('vi-VN')}</span>
+                            </div>
+                        </div>
+                        <div style="text-align:center;padding-top:10px;border-top:1px solid var(--border)">
+                            <span class="badge ${stMap[inv.status]}" style="font-size:12px">
+                                ${stLbl[inv.status]}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                    <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-invoice')">Đóng</button>
+                    ${inv.status === 'pending'
+                        ? `<button class="btn btn-primary btn-sm"
+                               onclick="markPaid(${inv.txId});closeModal('modal-invoice')">
+                               Xác nhận thanh toán
+                           </button>` : ''}
+                    <button class="btn btn-outline btn-sm" onclick="showToast('Đang in hóa đơn...','info')">🖨️ In</button>
+                </div>`;
+            openModal('modal-invoice');
+        }
+
+        function openCreateInvoice() { openModal('modal-create-inv'); }
+        function createInvoice() {
+            closeModal('modal-create-inv');
+            showToast('Chức năng tạo hóa đơn thủ công đang phát triển', 'info');
+        }
+
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation='tIn .28s ease reverse'; setTimeout(()=>t.remove(),280); }, 3200);
+        }
+
+        window.addEventListener('load', () => loadPayments('all'));
+    </script>
+}

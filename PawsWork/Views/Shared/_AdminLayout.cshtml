@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] — PawsWork Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app active" id="app-admin">
+
+        <!-- ── SIDEBAR ── -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <span style="font-size:24px">🐾</span>
+                <div>
+                    <div class="sidebar-logo-text">PawsWork</div>
+                    <span class="sidebar-logo-badge">ADMIN</span>
+                </div>
+            </div>
+
+            <div class="sidebar-sect">
+                <span class="sidebar-lbl">Tổng quan</span>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "dashboard" ? "active" : "")"
+                     onclick="location.href='/Admin/Dashboard'">
+                    <span class="si">📊</span> Dashboard
+                </div>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "reports" ? "active" : "")"
+                     onclick="location.href='/Admin/Reports'">
+                    <span class="si">📈</span> Báo cáo &amp; Thống kê
+                </div>
+            </div>
+
+            <div class="sidebar-sect">
+                <span class="sidebar-lbl">Quản lý thú cưng</span>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "pets" ? "active" : "")"
+                     onclick="location.href='/Admin/Pets'">
+                    <span class="si">🐾</span> Tất cả thú cưng
+                    <span class="s-badge orange" id="badge-total">47</span>
+                </div>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "approval" ? "active" : "")"
+                     onclick="location.href='/Admin/Approval'">
+                    <span class="si">✅</span> Xét duyệt hồ sơ
+                    <span class="s-badge" id="badge-pend">5</span>
+                </div>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "lowrating" ? "active" : "")"
+                     onclick="location.href='/Admin/LowRating'">
+                    <span class="si">⚠️</span> Thú cưng cần theo dõi
+                    <span class="s-badge" id="badge-warn">2</span>
+                </div>
+            </div>
+
+            <div class="sidebar-sect">
+                <span class="sidebar-lbl">Vận hành</span>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "schedule" ? "active" : "")"
+                     onclick="location.href='/Admin/Schedule'">
+                    <span class="si">🗓️</span> Lịch làm việc
+                </div>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "actlog" ? "active" : "")"
+                     onclick="location.href='/Admin/ActivityLog'">
+                    <span class="si">📋</span> Cập nhật nhật ký
+                </div>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "payroll" ? "active" : "")"
+                     onclick="location.href='/Admin/Payroll'">
+                    <span class="si">💼</span> Bảng lương
+                </div>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "payments" ? "active" : "")"
+                     onclick="location.href='/Admin/Payments'">
+                    <span class="si">🧾</span> Thanh toán
+                    <span class="s-badge" id="badge-pay">3</span>
+                </div>
+            </div>
+
+            <div class="sidebar-sect">
+                <span class="sidebar-lbl">Hệ thống</span>
+                <div class="s-item @(ViewData["ActivePage"]?.ToString() == "settings" ? "active" : "")"
+                     onclick="location.href='/Admin/Settings'">
+                    <span class="si">⚙️</span> Cài đặt hệ thống
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-mini" onclick="toggleProfilePanel()">
+                    <div class="avatar" style="background:var(--brown);color:#fff" id="admin-sidebar-avatar">AM</div>
+                    <div>
+                        <div style="font-size:12px;font-weight:700;color:var(--brown-dark)" id="admin-sidebar-name">Anh Minh</div>
+                        <div style="font-size:10px;color:var(--text-light)">Café Manager</div>
+                    </div>
+                    <span style="margin-left:auto;font-size:11px;color:var(--text-light)">⋯</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ── MAIN AREA ── -->
+        <div class="main-area">
+
+            <!-- Topbar -->
+            <div class="topbar">
+                <div class="topbar-title" id="admin-page-title">@ViewData["Title"]</div>
+                <div class="topbar-actions">
+                    <div class="notif-btn" id="admin-notif-btn" onclick="toggleNotifPanel()">
+                        🔔<span class="notif-dot" id="admin-notif-dot"></span>
+                    </div>
+                    <div class="avatar" style="background:var(--brown);color:#fff"
+                         id="admin-topbar-avatar" onclick="toggleProfilePanel()">AM</div>
+                </div>
+            </div>
+
+            <!-- Notification Panel (slide-in) -->
+            <div id="admin-notif-panel" style="display:none;position:fixed;top:64px;right:20px;
+                 width:360px;background:white;border-radius:var(--radius-lg);
+                 border:1px solid var(--border);box-shadow:var(--shadow-lg);z-index:400;
+                 animation:fadeDown .2s ease;overflow:hidden">
+                <div style="padding:14px 18px;border-bottom:1px solid var(--border);
+                            display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:14px;font-weight:800;color:var(--brown-dark)">Thông Báo</span>
+                    <a onclick="markAllRead()" style="font-size:12px;color:var(--brown);font-weight:600;cursor:pointer">
+                        Đọc tất cả
+                    </a>
+                </div>
+                <div id="admin-notif-list" style="max-height:360px;overflow-y:auto"></div>
+                <div style="padding:12px;text-align:center;border-top:1px solid var(--border)">
+                    <a style="font-size:13px;color:var(--brown);font-weight:600;cursor:pointer">
+                        Xem tất cả thông báo →
+                    </a>
+                </div>
+            </div>
+
+            <!-- Profile Panel (slide-in) -->
+            <div id="admin-profile-panel" style="display:none;position:fixed;top:64px;right:20px;
+                 width:300px;background:white;border-radius:var(--radius-lg);
+                 border:1px solid var(--border);box-shadow:var(--shadow-lg);z-index:400;
+                 animation:fadeDown .2s ease;overflow:hidden">
+                <div style="background:linear-gradient(135deg,var(--orange-pale),var(--cream-dark));
+                            padding:20px;display:flex;gap:14px;align-items:center">
+                    <div style="width:52px;height:52px;border-radius:50%;background:var(--brown);
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:20px;font-weight:800;color:white;flex-shrink:0">AM</div>
+                    <div>
+                        <div style="font-size:15px;font-weight:800;color:var(--brown-dark)">Anh Minh</div>
+                        <div style="font-size:12px;color:var(--text-mid)">Café Manager</div>
+                        <div style="font-size:11px;color:var(--text-light)">admin@pawswork.vn</div>
+                    </div>
+                </div>
+                <div style="padding:8px">
+                    <div class="admin-profile-row" onclick="navigateAdmin('settings')">
+                        <span style="font-size:16px">👤</span> Thông tin tài khoản
+                    </div>
+                    <div class="admin-profile-row" onclick="navigateAdmin('reports')">
+                        <span style="font-size:16px">📊</span> Báo cáo tháng
+                    </div>
+                    <div class="admin-profile-row" onclick="navigateAdmin('settings')">
+                        <span style="font-size:16px">🔒</span> Đổi mật khẩu
+                    </div>
+                    <div class="admin-profile-row" onclick="navigateAdmin('settings')">
+                        <span style="font-size:16px">🔔</span> Cài đặt thông báo
+                    </div>
+                    <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+                    <div class="admin-profile-row" style="color:var(--red-dark)" onclick="doLogout()">
+                        <span style="font-size:16px">🚪</span> Đăng xuất
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE CONTENT -->
+            <div class="page-content">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <div id="toaster"></div>
+
+    <style>
+        .admin-profile-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-mid);
+            transition: background .15s;
+        }
+        .admin-profile-row:hover { background: var(--cream-dark); }
+    </style>
+
+    <script>
+            // ── LOAD ADMIN INFO ──
+            async function loadAdminInfo() {
+                try {
+                    const res = await fetch('/api/admin/profile');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const initials = (data.fullName || 'AD')
+                        .split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+
+                    ['admin-sidebar-avatar', 'admin-topbar-avatar'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = initials;
+                    });
+                    // Avatar trong profile panel
+                    const panelAvatar = document.querySelector('#admin-profile-panel .avatar');
+                    if (panelAvatar) panelAvatar.textContent = initials;
+
+                    const sidebarName = document.getElementById('admin-sidebar-name');
+                    if (sidebarName) sidebarName.textContent = data.fullName;
+
+                    // Profile panel
+                    const panelName = document.querySelector('#admin-profile-panel [style*="font-size:15px"]');
+                    if (panelName) panelName.textContent = data.fullName;
+
+                    const panelEmail = document.querySelector('#admin-profile-panel [style*="font-size:11px"]');
+                    if (panelEmail) panelEmail.textContent = data.email;
+
+                } catch(e) { console.warn('Không load được admin info:', e); }
+            }
+
+            // ── LOAD SIDEBAR BADGES ──
+            async function loadSidebarBadges() {
+                try {
+                    const res = await fetch('/api/admin/badges');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const total   = document.getElementById('badge-total');
+                    const pending = document.getElementById('badge-pend');
+                    const warn    = document.getElementById('badge-warn');
+                    const pay     = document.getElementById('badge-pay');
+                    if (total)   total.textContent   = data.totalPets;
+                    if (pending) pending.textContent  = data.pendingPets;
+                    if (warn)    warn.textContent     = data.lowRatingPets;
+                    if (pay)     pay.textContent      = data.unpaidInvoices;
+                } catch(e) { console.warn('Không load được badges:', e); }
+            }
+
+            // ── NOTIFICATIONS ──
+            async function loadNotifications() {
+                try {
+                    const res = await fetch('/api/admin/notifications');
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    const dot = document.getElementById('admin-notif-dot');
+                    if (dot) dot.style.display = data.unreadCount > 0 ? 'block' : 'none';
+
+                    const list = document.getElementById('admin-notif-list');
+                    if (!list) return;
+
+                    if (!data.notifs.length) {
+                        list.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">Không có thông báo nào</div>';
+                        return;
+                    }
+
+                    list.innerHTML = data.notifs.map(n => `
+                        <div onclick="readNotif(${n.id}, '${n.redirectUrl}')"
+                             style="display:flex;align-items:flex-start;gap:10px;padding:12px 16px;
+                                    border-bottom:1px solid var(--border);cursor:pointer;
+                                    background:${n.isRead ? 'white' : 'var(--cream)'};transition:background .15s"
+                             onmouseover="this.style.background='var(--cream-dark)'"
+                             onmouseout="this.style.background='${n.isRead ? 'white' : 'var(--cream)'}'">
+                            <div style="font-size:22px;flex-shrink:0">${n.icon}</div>
+                            <div style="flex:1">
+                                <div style="font-size:12px;font-weight:${n.isRead ? '600' : '800'};color:var(--brown-dark)">${n.title}</div>
+                                ${n.message ? `<div style="font-size:11px;color:var(--text-mid);margin-top:1px">${n.message}</div>` : ''}
+                                <div style="font-size:10px;color:var(--text-light);margin-top:2px">${formatTimeAgo(n.time)}</div>
+                            </div>
+                            ${!n.isRead ? '<div style="width:7px;height:7px;border-radius:50%;background:var(--orange);flex-shrink:0;margin-top:4px"></div>' : ''}
+                        </div>`).join('');
+                } catch(e) { console.warn('Không load được notifications:', e); }
+            }
+
+            async function readNotif(id, redirectUrl) {
+                await fetch(`/api/admin/notifications/${id}/read`, { method: 'PUT' });
+                closeAllPanels();
+                if (redirectUrl) window.location.href = redirectUrl;
+                else loadNotifications();
+            }
+
+            async function markAllRead() {
+                await fetch('/api/admin/notifications/read-all', { method: 'PUT' });
+                loadNotifications();
+                showToast('Đã đánh dấu tất cả đã đọc');
+            }
+
+            function formatTimeAgo(dateStr) {
+                const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+                if (diff < 60) return 'Vừa xong';
+                if (diff < 3600) return `${Math.floor(diff/60)} phút trước`;
+                if (diff < 86400) return `${Math.floor(diff/3600)} giờ trước`;
+                return `${Math.floor(diff/86400)} ngày trước`;
+            }
+
+            // ── PANELS ──
+            function toggleNotifPanel() {
+                closeProfilePanel();
+                const p = document.getElementById('admin-notif-panel');
+                p.style.display = p.style.display === 'none' ? 'block' : 'none';
+            }
+
+            function toggleProfilePanel() {
+                closeNotifPanel();
+                const p = document.getElementById('admin-profile-panel');
+                p.style.display = p.style.display === 'none' ? 'block' : 'none';
+            }
+
+            function closeNotifPanel()   { document.getElementById('admin-notif-panel').style.display   = 'none'; }
+            function closeProfilePanel() { document.getElementById('admin-profile-panel').style.display = 'none'; }
+            function closeAllPanels()    { closeNotifPanel(); closeProfilePanel(); }
+
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#admin-notif-btn') && !e.target.closest('#admin-notif-panel'))
+                    closeNotifPanel();
+                if (!e.target.closest('#admin-topbar-avatar') && !e.target.closest('#admin-profile-panel') &&
+                    !e.target.closest('.user-mini'))
+                    closeProfilePanel();
+            });
+
+            // ── NAVIGATION ──
+            function navigateAdmin(page) {
+                const map = { settings:'/Admin/Settings', reports:'/Admin/Reports' };
+                closeAllPanels();
+                if (map[page]) window.location.href = map[page];
+            }
+
+            // ── LOGOUT ──
+            async function doLogout() {
+                if (!confirm('Bạn có chắc muốn đăng xuất không?')) return;
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/Home/Login';
+            }
+
+            // ── TOAST ──
+            function showToast(msg, type = '') {
+                const t = document.createElement('div');
+                t.className = `toast ${type}`;
+                const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+                t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+                document.getElementById('toaster').appendChild(t);
+                setTimeout(() => {
+                    t.style.animation = 'tIn .28s ease reverse';
+                    setTimeout(() => t.remove(), 280);
+                }, 3200);
+            }
+
+            // ── INIT ──
+            window.addEventListener('load', () => {
+                loadAdminInfo();
+                loadNotifications();
+                loadSidebarBadges();
+            });
+    </script>
+
+    <!-- Modal dùng chung cho Admin pages -->
+    <div class="modal-overlay" id="modal-pet-detail">
+        <div class="modal modal-lg">
+            <div class="modal-hd">
+                <div class="modal-title" id="pd-title">Chi tiết hồ sơ</div>
+                <div class="modal-close" onclick="closeModal('modal-pet-detail')">✕</div>
+            </div>
+            <div id="pd-body" style="padding:20px;max-height:70vh;overflow-y:auto"></div>
+        </div>
+    </div>
+
+    <script>
+            function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+            function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+            document.querySelectorAll('.modal-overlay').forEach(m => {
+                m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+            });
+    </script>
+
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,307 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActivePage"] = "dashboard";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title" id="dash-greeting">Chào buổi sáng, Minh! ☀️</div>
+        <div class="page-sub"  id="dash-date">Đang tải...</div>
+    </div>
+    <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="location.href='/Admin/Reports'">📈 Báo cáo</button>
+        <button class="btn btn-orange btn-sm"  onclick="location.href='/Admin/ActivityLog'">📋 Cập nhật nhật ký</button>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-row">
+    <div class="stat-card sc-orange"><div class="stat-icon">🐾</div><div class="stat-val" id="st-total">47</div><div class="stat-lbl">Tổng thú cưng</div><div class="stat-chg chg-up">↑ 5 tuần này</div></div>
+    <div class="stat-card sc-green"><div class="stat-icon">💼</div><div class="stat-val" id="st-working">18</div><div class="stat-lbl">Đang làm việc hôm nay</div><div class="stat-chg chg-up">↑ 2 so với hôm qua</div></div>
+    <div class="stat-card sc-pink"><div class="stat-icon">📅</div><div class="stat-val" id="st-bookings">31</div><div class="stat-lbl">Lịch hôm nay</div><div class="stat-chg chg-up">↑ 8 so với hôm qua</div></div>
+    <div class="stat-card sc-blue"><div class="stat-icon">💰</div><div class="stat-val" id="st-revenue">₫8.4M</div><div class="stat-lbl">Doanh thu tháng</div><div class="stat-chg chg-up">↑ 22% tháng trước</div></div>
+</div>
+
+<div class="g2">
+    <!-- Ca làm việc hôm nay -->
+    <div class="card">
+        <div class="card-hd">
+            <span class="card-title">📅 Ca làm việc hôm nay</span>
+            <button class="btn btn-ghost btn-xs" onclick="location.href='/Admin/Schedule'">Xem lịch →</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="background:var(--green-pale);border-radius:var(--r-md);padding:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--green-dark)">🌅 Ca Sáng · 09:00–13:00</div>
+                        <div style="font-size:11px;color:var(--text-light);margin-top:2px">12/20 thú cưng đã đăng ký</div>
+                    </div>
+                    <span class="badge bg-ok">Đang diễn ra</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap" id="morning-pets"></div>
+            </div>
+            <div style="background:var(--orange-pale);border-radius:var(--r-md);padding:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--orange-dark)">☀️ Ca Chiều · 13:00–17:00</div>
+                        <div style="font-size:11px;color:var(--text-light);margin-top:2px">18/20 thú cưng đã đăng ký</div>
+                    </div>
+                    <span class="badge bg-pend">Sắp tới</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap" id="afternoon-pets"></div>
+            </div>
+            <div style="background:var(--blue-pale);border-radius:var(--r-md);padding:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--blue-dark)">🌙 Ca Tối · 17:00–21:00</div>
+                        <div style="font-size:11px;color:var(--text-light);margin-top:2px">5/20 thú cưng đã đăng ký</div>
+                    </div>
+                    <span class="badge bg-info">Còn chỗ</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap" id="evening-pets"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chờ duyệt + Doanh thu mini -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+            <div class="card-hd">
+                <span class="card-title">✅ Chờ duyệt hồ sơ</span>
+                <button class="btn btn-orange btn-xs" onclick="location.href='/Admin/Approval'">Xem tất cả →</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px" id="dash-pending-list"></div>
+        </div>
+        <div class="card">
+            <div class="card-hd"><span class="card-title">💰 Doanh thu 7 ngày</span></div>
+            <div class="bar-chart" style="height:90px" id="dash-chart"></div>
+            <div class="bar-lbls" id="dash-chart-lbls"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Thú cưng cần theo dõi -->
+<div class="card" id="low-rating-section">
+    <div class="card-hd">
+        <span class="card-title">⚠️ Thú cưng cần theo dõi</span>
+        <button class="btn btn-ghost btn-xs" onclick="location.href='/Admin/LowRating'">Xem chi tiết →</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px" id="dash-lowrating"></div>
+</div>
+
+<!-- Hoạt động gần nhất -->
+<div class="card mt-16">
+    <div class="card-hd">
+        <span class="card-title">🔄 Hoạt động gần nhất</span>
+        <span class="card-sub" id="act-sub">Cập nhật liên tục</span>
+    </div>
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Sự kiện</th>
+                    <th>Thú cưng</th>
+                    <th>Chủ nuôi</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="dash-activity"></tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let dashData = null;
+
+        async function loadDashboard() {
+            const res = await fetch('/api/admin/dashboard');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            dashData = await res.json();
+
+            initGreeting();
+            renderStats();
+            renderTodaySchedule();
+            renderDashPending();
+            renderDashChart();
+            renderDashLowRating();
+            renderDashActivity();
+        }
+
+        function initGreeting() {
+            const h = new Date().getHours();
+            const greet = h < 12 ? 'Chào buổi sáng' : h < 17 ? 'Chào buổi chiều' : 'Chào buổi tối';
+            document.getElementById('dash-greeting').textContent = `${greet}, ${dashData.adminName}! ${h < 12 ? '☀️' : h < 17 ? '🌤️' : '🌙'}`;
+            const d = new Date();
+            document.getElementById('dash-date').textContent =
+                d.toLocaleDateString('vi-VN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+        }
+
+        function formatMoney(n) {
+            if (n >= 1000000) return '₫' + (n / 1000000).toFixed(1) + 'M';
+            if (n >= 1000) return '₫' + Math.round(n / 1000) + 'K';
+            return '₫' + n.toLocaleString('vi-VN');
+        }
+
+        function renderStats() {
+            const s = dashData.stats;
+            document.getElementById('st-total').textContent = s.totalPets;
+            document.getElementById('st-working').textContent = s.workingToday;
+            document.getElementById('st-bookings').textContent = s.bookingsToday;
+            document.getElementById('st-revenue').textContent = formatMoney(s.revenueMonth);
+        }
+
+        function renderTodaySchedule() {
+            const containerIds = ['morning-pets', 'afternoon-pets', 'evening-pets'];
+            dashData.todayShifts.forEach((s, i) => {
+                const el = document.getElementById(containerIds[i]);
+                if (!el) return;
+                el.innerHTML = s.pets.map(p =>
+                    `<div style="display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.7);
+                                 border-radius:20px;padding:3px 8px;font-size:11px;font-weight:700;color:var(--brown-dark)">
+                        <span>${p.emoji}</span>${p.name}
+                     </div>`
+                ).join('') || '<span style="font-size:11px;color:var(--text-light)">Chưa có thú cưng</span>';
+
+                // Cập nhật số lượng
+                const subEl = el.previousElementSibling?.querySelector('div:last-child');
+                if (subEl) subEl.textContent = `${s.booked}/${s.maxCapacity} thú cưng đã đăng ký`;
+            });
+        }
+
+        function renderDashPending() {
+            const el = document.getElementById('dash-pending-list');
+            if (!el) return;
+            if (!dashData.pending.length) {
+                el.innerHTML = '<div style="text-align:center;padding:12px;font-size:12px;color:var(--text-light)">Không có hồ sơ chờ duyệt ✅</div>';
+                return;
+            }
+            el.innerHTML = dashData.pending.map(p => `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px;
+                            border:1px solid var(--border);border-radius:var(--r-md)" id="pending-${p.id}">
+                    <span style="font-size:20px">${p.emoji}</span>
+                    <div style="flex:1">
+                        <div style="font-size:12px;font-weight:700;color:var(--brown-dark)">
+                            ${p.name} <span style="font-weight:400;color:var(--text-light)">· ${p.breed}</span>
+                        </div>
+                        <div style="font-size:10px;color:var(--text-light)">${p.owner} · Nộp ${p.submitDate}</div>
+                    </div>
+                    <div style="display:flex;gap:5px">
+                        <button class="btn btn-xs btn-ghost" onclick="location.href='/Admin/Approval'">Xem</button>
+                        <button class="btn btn-xs btn-primary" onclick="quickApprove(${p.id}, '${p.name}')">Duyệt</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function quickApprove(id, name) {
+            const res = await fetch(`/api/admin/pets/${id}/approve`, { method: 'PUT' });
+            if (res.ok) {
+                const el = document.getElementById(`pending-${id}`);
+                if (el) { el.style.opacity = '0.4'; el.style.pointerEvents = 'none'; }
+                showToast(`✅ Đã duyệt hồ sơ ${name}!`, 'success');
+            } else {
+                showToast('Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        function renderDashChart() {
+            const chart = dashData.revenueChart;
+            const max = Math.max(...chart.map(c => c.value), 1);
+            const el = document.getElementById('dash-chart');
+            const le = document.getElementById('dash-chart-lbls');
+            if (!el) return;
+            el.innerHTML = chart.map((c, i) =>
+                `<div class="bar-grp">
+                    <div class="bar bar-rev" title="${formatMoney(c.value)}"
+                         style="height:${Math.max(Math.round(c.value/max*100), 2)}%;
+                                background:${i === chart.length-1 ? 'var(--orange)' : 'var(--brown-light)'}">
+                    </div>
+                 </div>`).join('');
+            le.innerHTML = chart.map(c => `<span class="bar-lbl">${c.label}</span>`).join('');
+        }
+
+        function renderDashLowRating() {
+            const el = document.getElementById('dash-lowrating');
+            if (!el) return;
+            if (!dashData.lowRatingPets.length) {
+                el.innerHTML = '<div style="text-align:center;padding:16px;font-size:12px;color:var(--text-light)">Không có thú cưng nào cần theo dõi ✅</div>';
+                return;
+            }
+            el.innerHTML = dashData.lowRatingPets.map(p => {
+                const isStop = p.rating < 2;
+                const stars = [1,2,3,4,5].map(s =>
+                    `<span class="star ${s <= Math.round(p.rating) ? 'filled' : ''}">★</span>`).join('');
+                return `
+                    <div style="display:flex;align-items:flex-start;gap:12px;padding:14px;
+                                border:1.5px solid ${isStop ? 'var(--red)' : 'var(--orange)'};
+                                border-radius:var(--r-lg);background:${isStop ? 'var(--red-pale)' : 'var(--yellow-pale)'}">
+                        <span style="font-size:28px">${p.emoji}</span>
+                        <div style="flex:1">
+                            <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">
+                                ${p.name}
+                                <span style="font-size:11px;font-weight:400;color:var(--text-light)">· ${p.breed} · ${p.owner}</span>
+                            </div>
+                            <div class="stars mt-4">
+                                ${stars}
+                                <span style="font-size:11px;color:var(--text-light);margin-left:4px">
+                                    ${p.rating.toFixed(1)} (${p.totalReviews} đánh giá)
+                                </span>
+                            </div>
+                            <div style="font-size:11px;margin-top:5px;color:${isStop ? 'var(--red-dark)' : 'var(--yellow-dark)'}">
+                                ${isStop ? '🚫 Dưới 2.0⭐ — Đề xuất ngừng hợp tác' : '⚠️ Dưới 2.5⭐ — Cần cải thiện'}
+                            </div>
+                            ${p.latestReview ? `<div style="font-size:11px;color:var(--text-mid);margin-top:4px;font-style:italic">"${p.latestReview}"</div>` : ''}
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:5px">
+                            <button class="btn btn-xs btn-orange" onclick="location.href='/Admin/LowRating'">📤 Báo cáo</button>
+                            ${isStop ? `<button class="btn btn-xs btn-danger"
+                                onclick="rejectPet(${p.id},'${p.name}')">🚫 Ngừng HT</button>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function rejectPet(id, name) {
+            if (!confirm(`Xác nhận ngừng hợp tác với ${name}?`)) return;
+            const res = await fetch(`/api/admin/pets/${id}/reject`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`🚫 Đã ngừng hợp tác với ${name}`, 'warn');
+                await loadDashboard();
+            }
+        }
+
+        function renderDashActivity() {
+            const tbody = document.getElementById('dash-activity');
+            if (!tbody) return;
+            if (!dashData.recentActivity.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-light);padding:20px">Chưa có hoạt động hôm nay</td></tr>';
+                return;
+            }
+            const statusMap = { eat:'bg-ok', play:'bg-ok', sleep:'bg-pend', health:'bg-rej', work:'bg-ok' };
+            const statusText = { eat:'Ăn uống', play:'Vui chơi', sleep:'Nghỉ ngơi', health:'Sức khỏe', work:'Làm việc' };
+            tbody.innerHTML = dashData.recentActivity.map(r => `
+                <tr>
+                    <td style="font-weight:700;color:var(--text-mid)">${r.time}</td>
+                    <td>${r.eventType}</td>
+                    <td>${r.petEmoji} ${r.petName}</td>
+                    <td>${r.ownerName}</td>
+                    <td><span class="badge ${statusMap[r.activityType] || 'bg-pend'}">${statusText[r.activityType] || r.activityType}</span></td>
+                    <td><button class="btn btn-ghost btn-xs" onclick="showToast('Đang xem...')">Xem</button></td>
+                </tr>`).join('');
+        }
+
+        function showToast(msg, type = '') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️' };
+            t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadDashboard);
+    </script>
+}

@@ -1,0 +1,120 @@
+﻿@{
+    Layout = null;
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawsWork — Trang Chủ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Lora:wght@400;600&display=swap"
+          rel="stylesheet"
+          login.html />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="landing" id="landing">
+        <nav class="nav-bar">
+            <div class="logo"><span class="logo-paw">🐾</span> PawsWork</div>
+            <div class="nav-links">
+                <a asp-controller="Home" asp-action="Index" class="active">Trang Chủ</a>
+                <a asp-controller="Home" asp-action="HowItWorks">Cách Hoạt Động</a>
+                <a asp-controller="Home" asp-action="Blog">Blog</a>
+            </div>
+            <div class="nav-actions">
+                <button class="btn btn-primary"
+                        onclick="location.href='@Url.Action("Login", "Home")'">
+                    Đăng Nhập
+                </button>
+            </div>
+        </nav>
+
+        <div class="hero">
+            <div class="hero-text">
+                <h1>
+                    Thú Cưng Của Bạn<br /><span>Xứng Đáng Được</span><br />Yêu Thương
+                </h1>
+                <p>
+                    PawsWork kết nối những người yêu thú cưng với quán cà phê thú cưng
+                    hàng đầu. Đăng ký lịch làm việc, theo dõi hoạt động, nhận lương —
+                    tất cả chỉ trong một nền tảng.
+                </p>
+                <div class="hero-btns">
+                    <a asp-controller="Home" asp-action="Login" class="btn btn-primary">Bắt Đầu Ngay 🐾</a>
+                    <a asp-controller="Home" asp-action="HowItWorks" class="btn btn-primary">Tìm Hiểu Thêm →</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="cafe-scene">🐱</div>
+                <div class="float-badge">📅 Lịch Làm Việc</div>
+                <div class="float-badge">💰 Nhận Lương Hàng Tháng</div>
+                <div class="float-badge">⭐ Rating 4.9/5.0</div>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="section-title">Tại Sao Chọn PawsWork?</div>
+            <div class="section-sub">
+                Nền tảng quản lý thú cưng chuyên nghiệp nhất Việt Nam
+            </div>
+            <div class="feat-grid">
+                <div class="feat-card">
+                    <div class="feat-icon">📅</div>
+                    <h3>Đặt Lịch Thông Minh</h3>
+                    <p>
+                        Đặt lịch làm việc theo ca, theo dõi trạng thái theo thời gian
+                        thực, hủy linh hoạt trước 8 tiếng.
+                    </p>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">💰</div>
+                    <h3>Thanh Toán Tự Động</h3>
+                    <p>
+                        Lương được tính tự động và chuyển thẳng vào Wallet. Minh bạch,
+                        nhanh chóng, không lo sót.
+                    </p>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">📋</div>
+                    <h3>Activity Log Chi Tiết</h3>
+                    <p>
+                        Theo dõi mọi hoạt động của thú cưng trong ngày làm việc: ăn, chơi,
+                        ngủ, tương tác khách hàng.
+                    </p>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">⭐</div>
+                    <h3>Hệ Thống Rating</h3>
+                    <p>
+                        Đánh giá từ khách hàng giúp thú cưng nổi bật, nhận thêm bonus và
+                        cơ hội làm việc tốt hơn.
+                    </p>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">🏥</div>
+                    <h3>Hỗ Trợ Y Tế 24/7</h3>
+                    <p>
+                        Đội ngũ bác sĩ thú y trực tuyến, hỗ trợ toàn bộ chi phí khám chữa
+                        bệnh trong ca làm.
+                    </p>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">🔔</div>
+                    <h3>Thông Báo Tức Thì</h3>
+                    <p>
+                        Nhận ngay thông báo khi có cập nhật về lịch làm, thanh toán, đánh
+                        giá từ khách hàng.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="landing-footer">
+            <div class="logo"><span class="logo-paw">🐾</span> PawsWork</div>
+            <p>© 2025 PawsWork. Made with ❤️ for pets & café lovers.</p>
+        </footer>
+    </div>
+</body>
+</html>
+

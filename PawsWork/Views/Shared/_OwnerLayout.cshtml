@@ -1,0 +1,337 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] — PawsWork</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app active" id="app-owner">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo"><span>🐾</span> PawsWork</div>
+            <div class="sidebar-section">
+                <div class="sidebar-label">Menu</div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "dashboard" ? "active" : "")"
+                     id="si-owner-dashboard"
+                     onclick="location.href='/Owner/Dashboard'">
+                    <span class="icon">🏠</span> Dashboard
+                </div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "pets" ? "active" : "")"
+                     id="si-owner-pets"
+                     onclick="location.href='/Owner/MyPets'">
+                    <span class="icon">🐱</span> My Pets
+                </div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "booking" ? "active" : "")"
+                     id="si-owner-booking"
+                     onclick="location.href='/Owner/Calendar'">
+                    <span class="icon">📅</span> Đặt Lịch
+                    <span class="sidebar-badge" id="sidebar-booking-count">3</span>
+                </div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "wallet" ? "active" : "")"
+                     id="si-owner-wallet"
+                     onclick="location.href='/Owner/Wallet'">
+                    <span class="icon">💰</span> Ví Tiền
+                </div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "activity" ? "active" : "")"
+                     id="si-owner-activity"
+                     onclick="location.href='/Owner/ActivityLog'">
+                    <span class="icon">📋</span> Nhật Ký
+                </div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-label">Hỗ Trợ</div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "help" ? "active" : "")"
+                     id="si-owner-help"
+                     onclick="location.href='/Owner/Help'">
+                    <span class="icon">❓</span> Trợ Giúp
+                </div>
+                <div class="sidebar-item @(ViewData["ActivePage"]?.ToString() == "settings" ? "active" : "")"
+                     id="si-owner-settings"
+                     onclick="location.href='/Owner/Settings'">
+                    <span class="icon">⚙️</span> Cài Đặt
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <div class="user-mini" onclick="toggleProfileDropdown('owner')">
+                    <div class="avatar" id="owner-sidebar-avatar">LN</div>
+                    <div class="user-mini-info">
+                        <div class="name" id="owner-sidebar-name">Linh Nguyễn</div>
+                        <div class="role">Pet Owner</div>
+                    </div>
+                    <span style="margin-left:auto;font-size:12px;color:var(--text-light)">▾</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN AREA -->
+        <div class="main-area">
+
+            <!-- TOPBAR -->
+            <div class="topbar">
+                <div class="topbar-title" id="owner-page-title">@ViewData["Title"]</div>
+                <div class="topbar-actions">
+                    <div class="notif-btn" id="owner-notif-btn"
+                         onclick="toggleNotifDropdown('owner')">
+                        🔔<span class="notif-dot" id="owner-notif-dot"></span>
+                    </div>
+                    <div class="avatar" id="owner-topbar-avatar"
+                         onclick="toggleProfileDropdown('owner')">
+                        LN
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notification Dropdown -->
+            <div id="owner-notif-dropdown" style="display:none;position:fixed;top:64px;right:20px;
+                width:360px;background:white;border-radius:var(--radius-lg);
+                border:1px solid var(--border);box-shadow:var(--shadow-lg);z-index:400;
+                animation:fadeDown .2s ease">
+                <div style="padding:14px 18px;border-bottom:1px solid var(--border);
+                    display:flex;justify-content:space-between;align-items:center">
+                    <span style="font-size:14px;font-weight:800;color:var(--brown-dark)">Thông Báo</span>
+                    <a onclick="markAllRead('owner')"
+                       style="font-size:12px;color:var(--brown);font-weight:600;cursor:pointer">
+                        Đọc tất cả
+                    </a>
+                </div>
+                <div id="owner-notif-list" style="max-height:360px;overflow-y:auto"></div>
+                <div style="padding:12px;text-align:center;border-top:1px solid var(--border)">
+                    <a style="font-size:13px;color:var(--brown);font-weight:600;cursor:pointer">
+                        Xem tất cả thông báo →
+                    </a>
+                </div>
+            </div>
+
+            <!-- Profile Dropdown -->
+            <div id="owner-profile-dropdown" style="display:none;position:fixed;top:64px;right:20px;
+                width:300px;background:white;border-radius:var(--radius-lg);
+                border:1px solid var(--border);box-shadow:var(--shadow-lg);z-index:400;
+                animation:fadeDown .2s ease;overflow:hidden">
+                <div style="background:linear-gradient(135deg,var(--orange-pale),var(--cream-dark));
+                    padding:20px;display:flex;gap:14px;align-items:center">
+                    <div style="width:52px;height:52px;border-radius:50%;background:var(--brown);
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:20px;font-weight:800;color:white;flex-shrink:0"
+                         id="owner-profile-avatar-lg">
+                        LN
+                    </div>
+                    <div>
+                        <div style="font-size:15px;font-weight:800;color:var(--brown-dark)"
+                             id="owner-profile-name-lg">
+                            Linh Nguyễn
+                        </div>
+                        <div style="font-size:12px;color:var(--text-mid)">Pet Owner</div>
+                        <div style="font-size:11px;color:var(--text-light)" id="owner-profile-email">
+                            owner@pawswork.vn
+                        </div>
+                    </div>
+                </div>
+                <div style="padding:8px">
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;
+                        border-radius:var(--radius-md);cursor:pointer;font-size:13px;
+                        font-weight:600;color:var(--text-mid);transition:background .15s"
+                         onmouseover="this.style.background='var(--cream-dark)'"
+                         onmouseout="this.style.background=''"
+                         onclick="navigateTo('settings');closeAllDropdowns()">
+                        <span style="font-size:16px">👤</span> Thông tin cá nhân
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;
+                        border-radius:var(--radius-md);cursor:pointer;font-size:13px;
+                        font-weight:600;color:var(--text-mid);transition:background .15s"
+                         onmouseover="this.style.background='var(--cream-dark)'"
+                         onmouseout="this.style.background=''"
+                         onclick="navigateTo('wallet');closeAllDropdowns()">
+                        <span style="font-size:16px">💰</span> Ví tiền của tôi
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;
+                        border-radius:var(--radius-md);cursor:pointer;font-size:13px;
+                        font-weight:600;color:var(--text-mid);transition:background .15s"
+                         onmouseover="this.style.background='var(--cream-dark)'"
+                         onmouseout="this.style.background=''"
+                         onclick="navigateTo('help');closeAllDropdowns()">
+                        <span style="font-size:16px">❓</span> Trung tâm hỗ trợ
+                    </div>
+                    <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;
+                        border-radius:var(--radius-md);cursor:pointer;font-size:13px;
+                        font-weight:600;color:#A03030;transition:background .15s"
+                         onmouseover="this.style.background='#FDE8E8'"
+                         onmouseout="this.style.background=''"
+                         onclick="doLogout()">
+                        <span style="font-size:16px">🚪</span> Đăng xuất
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE CONTENT -->
+            <div class="page-content">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <div id="toaster"></div>
+
+    <script>
+            // ── DROPDOWNS ──
+            function toggleNotifDropdown(role) {
+                const d = document.getElementById(role + '-notif-dropdown');
+                const isOpen = d.style.display !== 'none';
+                closeAllDropdowns();
+                d.style.display = isOpen ? 'none' : 'block';
+            }
+
+            function toggleProfileDropdown(role) {
+                const d = document.getElementById(role + '-profile-dropdown');
+                const isOpen = d.style.display !== 'none';
+                closeAllDropdowns();
+                d.style.display = isOpen ? 'none' : 'block';
+            }
+
+            function closeAllDropdowns() {
+                ['owner-notif-dropdown', 'owner-profile-dropdown'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            }
+
+            function markAllRead(role) {}
+
+            // ── LOGOUT ──
+            async function doLogout() {
+                if (!confirm('Bạn có chắc muốn đăng xuất không?')) return;
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/Home/Login';
+            }
+
+            function navigateTo(page) {
+                const map = {
+                    settings: '/Owner/Settings',
+                    wallet:   '/Owner/Wallet',
+                    help:     '/Owner/Help'
+                };
+                if (map[page]) window.location.href = map[page];
+            }
+
+            // ── LOAD USER INFO vào layout ──
+            async function loadLayoutUser() {
+                try {
+                    const res = await fetch('/api/owner/profile');
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    const initials = (data.fullName || 'U')
+                        .split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+
+                    // Avatar
+                    ['owner-sidebar-avatar', 'owner-topbar-avatar', 'owner-profile-avatar-lg'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = initials;
+                    });
+
+                    // Tên
+                    const sidebarName = document.getElementById('owner-sidebar-name');
+                    if (sidebarName) sidebarName.textContent = data.fullName;
+
+                    const nameLg = document.getElementById('owner-profile-name-lg');
+                    if (nameLg) nameLg.textContent = data.fullName;
+
+                    // Email trong profile dropdown
+                    const emailEl = document.getElementById('owner-profile-email');
+                    if (emailEl) emailEl.textContent = data.email;
+
+                } catch (e) {
+                    console.warn('Không load được thông tin user:', e);
+                }
+            }
+
+            // Đóng dropdown khi click ra ngoài
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#owner-notif-btn') &&
+                    !e.target.closest('#owner-notif-dropdown') &&
+                    !e.target.closest('#owner-topbar-avatar') &&
+                    !e.target.closest('#owner-profile-dropdown') &&
+                    !e.target.closest('.user-mini')) {
+                    closeAllDropdowns();
+                }
+            });
+
+                        window.addEventListener('load', () => {
+                loadLayoutUser();
+                loadNotifications();
+            });
+
+                        // ── NOTIFICATIONS ──
+            async function loadNotifications() {
+                try {
+                    const res = await fetch('/api/owner/notifications');
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    // Dot đỏ
+                    const dot = document.getElementById('owner-notif-dot');
+                    if (dot) dot.style.display = data.unreadCount > 0 ? 'block' : 'none';
+
+                    // Render list
+                    const list = document.getElementById('owner-notif-list');
+                    if (!list) return;
+
+                    if (data.notifs.length === 0) {
+                        list.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px">Không có thông báo nào</div>';
+                        return;
+                    }
+
+                    list.innerHTML = data.notifs.map(n => `
+                        <div onclick="readNotif(${n.id}, '${n.redirectUrl}')"
+                             style="display:flex;gap:12px;padding:12px 16px;cursor:pointer;
+                                    background:${n.isRead ? 'white' : 'var(--cream)'};
+                                    border-bottom:1px solid var(--border);transition:background .15s"
+                             onmouseover="this.style.background='var(--cream-dark)'"
+                             onmouseout="this.style.background='${n.isRead ? 'white' : 'var(--cream)'}'">
+                            <div style="font-size:22px;flex-shrink:0">${n.icon}</div>
+                            <div style="flex:1;min-width:0">
+                                <div style="font-size:13px;font-weight:${n.isRead ? '600' : '800'};
+                                            color:var(--brown-dark);margin-bottom:2px">${n.title}</div>
+                                ${n.message ? `<div style="font-size:12px;color:var(--text-mid);
+                                    white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.message}</div>` : ''}
+                                <div style="font-size:11px;color:var(--text-light);margin-top:3px">
+                                    ${formatTimeAgo(n.time)}
+                                </div>
+                            </div>
+                            ${!n.isRead ? '<div style="width:7px;height:7px;border-radius:50%;background:var(--orange);flex-shrink:0;margin-top:6px"></div>' : ''}
+                        </div>
+                    `).join('');
+                } catch (e) {
+                    console.warn('Không load được notifications:', e);
+                }
+            }
+
+            async function readNotif(id, redirectUrl) {
+                await fetch(`/api/owner/notifications/${id}/read`, { method: 'PUT' });
+                closeAllDropdowns();
+                if (redirectUrl) window.location.href = redirectUrl;
+                else loadNotifications();
+            }
+
+            async function markAllRead(role) {
+                await fetch('/api/owner/notifications/read-all', { method: 'PUT' });
+                loadNotifications();
+            }
+
+            function formatTimeAgo(dateStr) {
+                const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+                if (diff < 60) return 'Vừa xong';
+                if (diff < 3600) return `${Math.floor(diff/60)} phút trước`;
+                if (diff < 86400) return `${Math.floor(diff/3600)} giờ trước`;
+                return `${Math.floor(diff/86400)} ngày trước`;
+            }
+    </script>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

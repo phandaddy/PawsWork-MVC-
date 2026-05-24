@@ -1,0 +1,231 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Nhật Ký Thú Cưng";
+    ViewData["ActivePage"] = "actlog";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Cập Nhật Nhật Ký Thú Cưng 📋</div>
+        <div class="page-sub">Ghi nhận hoạt động trong ngày — chủ nuôi sẽ nhận được ngay</div>
+    </div>
+    <button class="btn btn-orange btn-sm" onclick="openAddLogModal()">+ Thêm nhật ký</button>
+</div>
+
+<div class="info-banner">ℹ️ Tất cả nhật ký bạn cập nhật sẽ được đồng bộ ngay đến ứng dụng của chủ nuôi.</div>
+
+<div class="g2" style="align-items:start">
+    <div>
+        <div class="card">
+            <div class="card-hd">
+                <span class="card-title">Nhật ký hôm nay</span>
+                <div style="display:flex;gap:6px">
+                    <select class="form-select" style="width:130px;padding:5px 10px;font-size:12px" onchange="filterLogByPet(this.value)">
+                        <option value="all">Tất cả thú cưng</option>
+                        <option value="mochi">🐱 Mochi</option>
+                        <option value="bong">🐶 Bông</option>
+                        <option value="pudding">🐈 Pudding</option>
+                    </select>
+                </div>
+            </div>
+            <div class="scroll-y mh-450" id="admin-log-timeline" style="display:flex;flex-direction:column"></div>
+        </div>
+    </div>
+    <div>
+        <div class="card mb-16">
+            <div class="card-hd"><span class="card-title">Thêm mục nhật ký mới</span></div>
+            <div class="form-group">
+                <label class="form-label">Thú cưng</label>
+                <select class="form-select" id="log-pet">
+                    <option value="mochi">🐱 Mochi (Linh Nguyễn)</option>
+                    <option value="bong">🐶 Bông (Linh Nguyễn)</option>
+                    <option value="pudding">🐈 Pudding (Linh Nguyễn)</option>
+                    <option value="rex">🐶 Rex (Hùng Trần)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Loại hoạt động</label>
+                <select class="form-select" id="log-type">
+                    <option value="eat">🍽️ Ăn uống</option>
+                    <option value="play">🎾 Vui chơi</option>
+                    <option value="sleep">😴 Nghỉ ngơi</option>
+                    <option value="health">💉 Sức khỏe</option>
+                    <option value="interaction">🤝 Tương tác khách</option>
+                    <option value="note">📝 Ghi chú đặc biệt</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Thời gian</label>
+                <input type="time" class="form-input" id="log-time" value="09:00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mô tả</label>
+                <textarea class="form-textarea" id="log-desc" placeholder="Mô tả hoạt động của thú cưng..." style="min-height:70px"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Đánh giá sức khỏe (1–5)</label>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <input type="range" min="1" max="5" value="4" id="log-health"
+                           style="flex:1;accent-color:var(--orange)"
+                           oninput="document.getElementById('health-val').textContent=this.value+'⭐'">
+                    <span id="health-val" style="font-weight:700;font-size:14px;color:var(--orange-dark);min-width:30px">4⭐</span>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-wide" onclick="submitLog()">📤 Gửi nhật ký đến chủ nuôi</button>
+        </div>
+        <div class="card">
+            <div class="card-hd"><span class="card-title">Danh sách gửi hôm nay</span></div>
+            <div style="display:flex;flex-direction:column;gap:7px" id="sent-logs"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let logs = [];
+        let workingPets = [];
+        let petFilter = 'all';
+
+        const logTypeMap = {
+            eat:         { icon:'🍽️', bg:'var(--orange-pale)', label:'Ăn uống' },
+            play:        { icon:'🎾', bg:'var(--green-pale)',  label:'Vui chơi' },
+            sleep:       { icon:'😴', bg:'var(--pink-pale)',   label:'Nghỉ ngơi' },
+            health:      { icon:'💉', bg:'var(--blue-pale)',   label:'Sức khỏe' },
+            interaction: { icon:'🤝', bg:'var(--purple-pale)', label:'Tương tác khách' },
+            note:        { icon:'📝', bg:'var(--cream-dark)',  label:'Ghi chú' }
+        };
+
+        async function loadActivityLogs() {
+            const url = petFilter === 'all'
+                ? '/api/admin/activity-logs'
+                : `/api/admin/activity-logs?petId=${petFilter}`;
+            const res = await fetch(url);
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+            logs = data.logs;
+            workingPets = data.workingPets;
+
+            // Populate pet selects
+            const filterSel = document.querySelector('select[onchange*="filterLogByPet"]');
+            const logPetSel = document.getElementById('log-pet');
+            const petOptions = workingPets.map(p =>
+                `<option value="${p.id}">${p.emoji} ${p.name} (${p.owner})</option>`
+            ).join('');
+
+            if (filterSel) filterSel.innerHTML = `<option value="all">Tất cả thú cưng</option>${petOptions}`;
+            if (logPetSel) logPetSel.innerHTML = petOptions || '<option value="">Không có thú cưng nào hôm nay</option>';
+
+            renderLogTimeline();
+        }
+
+        function renderLogTimeline() {
+            const el = document.getElementById('admin-log-timeline');
+            if (!el) return;
+            if (!logs.length) {
+                el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-light);font-size:13px">Chưa có nhật ký nào hôm nay. Hãy thêm nhật ký đầu tiên!</div>';
+                renderSentLogs([]);
+                return;
+            }
+            el.innerHTML = [...logs].reverse().map(log => {
+                const t = logTypeMap[log.type] || { icon:'📝', bg:'var(--cream-dark)', label:'Ghi chú' };
+                return `<div class="tl-item">
+                    <div class="tl-dot" style="background:${t.bg}">${t.icon}</div>
+                    <div style="flex:1">
+                        <div class="tl-time">${log.time} · ${log.petName} ${log.emoji}
+                            <span style="font-size:10px;color:var(--text-light)">· ${log.owner}</span>
+                        </div>
+                        <div class="tl-title">${t.icon} ${t.label}</div>
+                        <div class="tl-desc">${log.desc}</div>
+                        <div style="margin-top:5px">
+                            <span class="badge bg-ok" style="font-size:9px">✓ Đã gửi chủ nuôi</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-ghost btn-xs"
+                            onclick="deleteLog(${log.id})"
+                            style="flex-shrink:0;color:var(--red-dark)">✕</button>
+                </div>`;
+            }).join('');
+
+            renderSentLogs(logs.slice(0, 3));
+        }
+
+        function renderSentLogs(list) {
+            const sl = document.getElementById('sent-logs');
+            if (!sl) return;
+            if (!list.length) {
+                sl.innerHTML = '<div style="text-align:center;font-size:12px;color:var(--text-light);padding:12px">Chưa gửi nhật ký nào</div>';
+                return;
+            }
+            sl.innerHTML = list.map(l => `
+                <div style="display:flex;align-items:center;gap:8px;padding:7px;background:var(--cream);border-radius:var(--r-sm)">
+                    <span>${l.emoji}</span>
+                    <div style="flex:1">
+                        <div style="font-size:12px;font-weight:700;color:var(--brown-dark)">${l.petName} · ${l.time}</div>
+                        <div style="font-size:11px;color:var(--text-light)">${l.desc.substring(0,40)}${l.desc.length>40?'...':''}</div>
+                    </div>
+                    <span class="badge bg-ok" style="font-size:9px">Đã gửi</span>
+                </div>`).join('');
+        }
+
+        async function submitLog() {
+            const petId      = document.getElementById('log-pet')?.value;
+            const type       = document.getElementById('log-type')?.value;
+            const time       = document.getElementById('log-time')?.value || '09:00';
+            const desc       = document.getElementById('log-desc')?.value?.trim();
+            const typeLabel  = logTypeMap[type]?.label || type;
+
+            if (!petId)  { showToast('Vui lòng chọn thú cưng!', 'error'); return; }
+            if (!desc)   { showToast('Vui lòng nhập mô tả!', 'error'); return; }
+
+            const res = await fetch('/api/admin/activity-logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    petId: parseInt(petId),
+                    activityType: type,
+                    logTime: time,
+                    title: typeLabel,
+                    description: desc
+                })
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                document.getElementById('log-desc').value = '';
+                const pet = workingPets.find(p => p.id === parseInt(petId));
+                showToast(`📤 Nhật ký ${pet?.name || ''} đã gửi đến chủ nuôi!`, 'success');
+                await loadActivityLogs();
+            } else {
+                showToast(data.message || 'Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        async function deleteLog(id) {
+            const res = await fetch(`/api/admin/activity-logs/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Đã xóa mục nhật ký');
+                await loadActivityLogs();
+            } else {
+                showToast('Không thể xóa!', 'error');
+            }
+        }
+
+        function filterLogByPet(val) {
+            petFilter = val;
+            loadActivityLogs();
+        }
+
+        function openAddLogModal() { openModal('modal-addlog'); }
+
+        function showToast(msg, type = '') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadActivityLogs);
+    </script>
+}

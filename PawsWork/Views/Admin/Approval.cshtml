@@ -1,0 +1,238 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Xét Duyệt Hồ Sơ";
+    ViewData["ActivePage"] = "approval";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Xét Duyệt Hồ Sơ ✅</div>
+        <div class="page-sub">Phê duyệt thú cưng đăng ký làm việc</div>
+    </div>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap" id="approval-chips">
+    <div class="chip active" onclick="filterApproval('pending',this)">Chờ duyệt <span id="cnt-pend" style="margin-left:3px">(3)</span></div>
+    <div class="chip green"  onclick="filterApproval('approved',this)">Đã duyệt <span id="cnt-appr">(1)</span></div>
+    <div class="chip red"    onclick="filterApproval('rejected',this)">Từ chối <span id="cnt-rej">(0)</span></div>
+</div>
+
+<div class="card">
+    <div class="tbl-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Thú cưng</th>
+                    <th>Giống & Tuổi</th>
+                    <th>Chủ nuôi</th>
+                    <th>Ngày nộp</th>
+                    <th>Sức khỏe</th>
+                    <th>Tiêm chủng</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="approval-tbody"></tbody>
+        </table>
+    </div>
+
+    <!-- Modal: Chi tiết xét duyệt -->
+    <div class="modal-overlay" id="modal-approval">
+        <div class="modal modal-lg">
+            <div class="modal-hd">
+                <div class="modal-title" id="apv-title">Xem xét hồ sơ</div>
+                <div class="modal-close" onclick="closeModal('modal-approval')">✕</div>
+            </div>
+            <div id="apv-body"></div>
+        </div>
+    </div>
+
+    <div id="toaster"></div>
+</div>
+
+@section Scripts {
+    <script>
+        let pets = [];
+        let currentFilter = 'pending';
+        let selectedPet = null;
+
+        async function loadApproval(filter) {
+            currentFilter = filter || 'pending';
+            const res = await fetch(`/api/admin/approval?status=${currentFilter}`);
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+            pets = data.pets;
+
+            document.getElementById('cnt-pend').textContent = `(${data.counts.pending})`;
+            document.getElementById('cnt-appr').textContent = `(${data.counts.approved})`;
+            document.getElementById('cnt-rej').textContent  = `(${data.counts.rejected})`;
+
+            renderApprovalTable();
+        }
+
+        function renderApprovalTable() {
+            const tbody = document.getElementById('approval-tbody');
+            if (!tbody) return;
+            const stMap = {
+                working:  { cls:'bg-work', lbl:'Đang làm' },
+                staying:  { cls:'bg-work', lbl:'Đang ở' },
+                approved: { cls:'bg-ok',   lbl:'Đã duyệt' },
+                pending:  { cls:'bg-pend', lbl:'Chờ duyệt' },
+                rejected: { cls:'bg-rej',  lbl:'Từ chối' }
+            };
+            if (!pets.length) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-light)">Không có hồ sơ nào trong mục này</td></tr>';
+                return;
+            }
+            tbody.innerHTML = pets.map(p => {
+                const st = stMap[p.status] || { cls:'bg-info', lbl:'?' };
+                return `<tr>
+                    <td><div style="display:flex;align-items:center;gap:8px">
+                        ${p.photoUrl
+                            ? `<img src="${p.photoUrl}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`
+                            : `<span style="font-size:22px">${p.emoji}</span>`}
+                        <div><div style="font-weight:700;font-size:12px">${p.name}</div>
+                        <div style="font-size:10px;color:var(--text-light)">${p.ageDisplay}</div></div>
+                    </div></td>
+                    <td style="font-size:12px">${p.breed}</td>
+                    <td style="font-size:12px">${p.owner}</td>
+                    <td style="font-size:12px">${p.submitDate}</td>
+                    <td><span class="badge ${p.health==='excellent'||p.health==='good'?'bg-ok':'bg-pend'}">
+                        ${p.health === 'excellent' ? 'Xuất sắc' : p.health === 'good' ? 'Tốt' : 'Cần theo dõi'}
+                    </span></td>
+                    <td><span class="badge ${p.vaccinated?'bg-ok':'bg-rej'}">${p.vaccinated?'Đủ':'Chưa'}</span></td>
+                    <td><span class="badge ${st.cls}">${st.lbl}</span></td>
+                    <td><div class="tbl-act">
+                        <button class="btn btn-ghost btn-xs" onclick="openApprovalDetail(${p.id})">Chi tiết</button>
+                        ${p.status === 'pending'
+                            ? `<button class="btn btn-primary btn-xs" onclick="approvePet(${p.id},'${p.name}')">Duyệt ✓</button>
+                               <button class="btn btn-danger btn-xs"  onclick="rejectPet(${p.id},'${p.name}')">Từ chối</button>`
+                            : ''}
+                    </div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function filterApproval(filter, el) {
+            document.querySelectorAll('#approval-chips .chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            loadApproval(filter);
+        }
+
+                function openApprovalDetail(id) {
+            selectedPet = pets.find(x => x.id === id);
+            if (!selectedPet) return;
+            const p = selectedPet;
+            document.getElementById('apv-title').textContent = `${p.emoji} Xét duyệt — ${p.name}`;
+            document.getElementById('apv-body').innerHTML = `
+                <div style="padding:20px;max-height:70vh;overflow-y:auto">
+                    <div style="display:flex;gap:16px;margin-bottom:20px;align-items:center">
+                        <div style="width:80px;height:80px;border-radius:12px;overflow:hidden;
+                                    background:var(--cream-dark);display:flex;align-items:center;
+                                    justify-content:center;font-size:44px;flex-shrink:0">
+                            ${p.photoUrl
+                                ? `<img src="${p.photoUrl}" style="width:100%;height:100%;object-fit:cover">`
+                                : p.emoji}
+                        </div>
+                        <div>
+                            <div style="font-size:17px;font-weight:800;color:var(--brown-dark)">${p.name}</div>
+                            <div style="font-size:13px;color:var(--text-mid)">${p.breed} · ${p.ageDisplay} · ${p.gender === 'female' ? 'Cái' : 'Đực'}</div>
+                            <div style="font-size:12px;color:var(--text-light);margin-top:2px">
+                                Chủ nuôi: <strong>${p.owner}</strong> · ${p.ownerEmail}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);
+                                border-radius:10px;overflow:hidden;margin-bottom:14px">
+                        <div style="padding:12px 16px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)">
+                            <div style="font-size:10px;color:var(--text-light);font-weight:700;margin-bottom:4px">SỨC KHỎE</div>
+                            <div style="font-size:13px;font-weight:700;color:${p.health==='excellent'?'var(--green-dark)':p.health==='good'?'var(--green-dark)':'var(--yellow-dark)'}">
+                                ${p.health==='excellent'?'Xuất sắc':p.health==='good'?'Tốt':'Đang xét'}
+                            </div>
+                        </div>
+                        <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+                            <div style="font-size:10px;color:var(--text-light);font-weight:700;margin-bottom:4px">TIÊM CHỦNG</div>
+                            <div style="font-size:13px;font-weight:700;color:${p.vaccinated?'var(--green-dark)':'var(--red-dark)'}">
+                                ${p.vaccinated?'Đủ':'Cần cập nhật'}
+                            </div>
+                        </div>
+                        <div style="padding:12px 16px;border-right:1px solid var(--border)">
+                            <div style="font-size:10px;color:var(--text-light);font-weight:700;margin-bottom:4px">CÂN NẶNG</div>
+                            <div style="font-size:13px;font-weight:700">${p.weight > 0 ? p.weight + ' kg' : '—'}</div>
+                        </div>
+                        <div style="padding:12px 16px">
+                            <div style="font-size:10px;color:var(--text-light);font-weight:700;margin-bottom:4px">NGÀY NỘP</div>
+                            <div style="font-size:13px;font-weight:700">${p.submitDate}</div>
+                        </div>
+                    </div>
+
+                    ${p.notes ? `
+                    <div style="background:var(--orange-pale);border-radius:10px;
+                                padding:10px 14px;font-size:12px;color:var(--brown-dark);margin-bottom:14px">
+                        ⚠️ <strong>Ghi chú:</strong> ${p.notes}
+                    </div>` : ''}
+
+                    <div class="form-group" style="margin-bottom:14px">
+                        <label class="form-label">Ghi chú của admin</label>
+                        <textarea class="form-textarea" id="apv-note"
+                            placeholder="Lý do duyệt/từ chối..." style="min-height:70px;width:100%"></textarea>
+                    </div>
+
+                    <div style="display:flex;justify-content:flex-end;gap:8px">
+                        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-approval')">Hủy</button>
+                        ${p.status === 'pending' ? `
+                        <button class="btn btn-danger btn-sm"
+                            onclick="rejectPet(${p.id},'${p.name}');closeModal('modal-approval')">Từ chối ✗</button>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="approvePet(${p.id},'${p.name}');closeModal('modal-approval')">Phê duyệt ✓</button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            openModal('modal-approval');
+        }
+
+        async function approvePet(id, name) {
+            const res = await fetch(`/api/admin/pets/${id}/approve`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`✅ Đã phê duyệt ${name}!`, 'success');
+                await loadApproval(currentFilter);
+            } else {
+                showToast('Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        async function rejectPet(id, name) {
+            const res = await fetch(`/api/admin/pets/${id}/reject`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`Đã từ chối hồ sơ ${name}.`, 'warn');
+                await loadApproval(currentFilter);
+            } else {
+                showToast('Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+        function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation='tIn .28s ease reverse'; setTimeout(()=>t.remove(),280); }, 3200);
+        }
+
+        function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+        function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+        // Đóng modal khi click ra ngoài
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+        });
+
+        window.addEventListener('load', () => loadApproval('pending'));
+    </script>
+}

@@ -1,0 +1,160 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Thú Cưng Cần Theo Dõi";
+    ViewData["ActivePage"] = "lowrating";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Thú Cưng Cần Theo Dõi ⚠️</div>
+        <div class="page-sub">Thú cưng có rating thấp hoặc hành vi bất thường</div>
+    </div>
+</div>
+
+<div class="warn-banner">⚠️ Thú cưng dưới 2.5⭐ sẽ bị ghi trạng thái "Cần theo dõi" và admin gửi báo cáo về chủ. Dưới 2.0⭐ sẽ bị ngừng hợp tác.</div>
+
+<div style="display:flex;flex-direction:column;gap:14px" id="lowrating-list"></div>
+
+<!-- Modal gửi báo cáo -->
+<div class="modal-overlay" id="modal-report">
+    <div class="modal" style="max-width:480px">
+        <div class="modal-hd">
+            <div class="modal-title" id="rpt-title">Gửi báo cáo đến chủ nuôi</div>
+            <div class="modal-close" onclick="closeModal('modal-report')">✕</div>
+        </div>
+        <div class="modal-body" id="rpt-body"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let lowRatingPets = [];
+
+        async function loadLowRating() {
+            const res = await fetch('/api/admin/low-rating');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            lowRatingPets = await res.json();
+            renderLowRating();
+        }
+
+        function renderLowRating() {
+            const el = document.getElementById('lowrating-list');
+            if (!el) return;
+            if (!lowRatingPets.length) {
+                el.innerHTML = '<div class="success-banner">✅ Tất cả thú cưng đều có rating tốt!</div>';
+                return;
+            }
+            el.innerHTML = lowRatingPets.map(p => {
+                const isStop = p.rating < 2;
+                const stars = [1,2,3,4,5].map(s =>
+                    `<span class="star ${s <= Math.round(p.rating) ? 'filled' : ''}">★</span>`).join('');
+                return `
+                <div class="card" style="border-color:${isStop ? 'var(--red)' : 'var(--orange)'}">
+                    <div style="display:flex;gap:14px;align-items:flex-start">
+                        <div style="width:72px;height:72px;border-radius:var(--r-lg);display:flex;
+                                    align-items:center;justify-content:center;font-size:40px;
+                                    background:var(--cream-dark);flex-shrink:0">${p.emoji}</div>
+                        <div style="flex:1">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                                <div>
+                                    <div style="font-size:15px;font-weight:800;color:var(--brown-dark)">${p.name}</div>
+                                    <div style="font-size:12px;color:var(--text-mid)">${p.breed} · ${p.owner} (${p.ownerEmail})</div>
+                                </div>
+                                <span class="badge ${isStop ? 'bg-rej' : 'bg-warn'}">
+                                    ${isStop ? '🚫 Ngừng hợp tác' : '⚠️ Cần theo dõi'}
+                                </span>
+                            </div>
+                            <div class="stars mt-8">
+                                ${stars}
+                                <span style="font-size:12px;color:var(--text-light);margin-left:5px">
+                                    ${p.rating.toFixed(1)} / 5.0 (${p.totalReviews} đánh giá)
+                                </span>
+                            </div>
+                            <div style="background:var(--cream);border-radius:var(--r-md);padding:10px;margin-top:10px">
+                                <div style="font-size:11px;font-weight:700;color:var(--text-light);margin-bottom:6px">
+                                    Đánh giá tiêu cực gần nhất:
+                                </div>
+                                ${p.reviews.map(r =>
+                                    `<div style="font-size:12px;color:var(--text-mid);padding:5px 0;border-bottom:1px solid var(--border)">
+                                        "${r.text || '(Không có nội dung)'}" — ${r.guest} (${r.stars}⭐ · ${r.date})
+                                    </div>`
+                                ).join('')}
+                            </div>
+                            <div style="display:flex;gap:8px;margin-top:12px">
+                                <button class="btn btn-orange btn-sm" onclick="openReportModal(${p.id})">
+                                    📤 Gửi báo cáo cho chủ nuôi
+                                </button>
+                                ${isStop
+                                    ? `<button class="btn btn-danger btn-sm" onclick="suspendPet(${p.id},'${p.name}')">
+                                           🚫 Ngừng hợp tác chính thức
+                                       </button>`
+                                    : `<button class="btn btn-ghost btn-sm"
+                                              onclick="showToast('Đã ghi nhận để theo dõi thêm','info')">
+                                           👀 Theo dõi thêm
+                                       </button>`}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function openReportModal(id) {
+            const p = lowRatingPets.find(x => x.id === id);
+            if (!p) return;
+            const isStop = p.rating < 2;
+            document.getElementById('rpt-title').textContent = `📤 Gửi báo cáo — ${p.name}`;
+            document.getElementById('rpt-body').innerHTML = `
+                <div style="background:${isStop ? 'var(--red-pale)' : 'var(--yellow-pale)'};
+                            border-radius:var(--r-md);padding:12px;margin-bottom:14px;
+                            font-size:13px;color:${isStop ? 'var(--red-dark)' : 'var(--yellow-dark)'}">
+                    <strong>${p.emoji} ${p.name}</strong> — Rating: ${p.rating.toFixed(1)}⭐ —
+                    ${isStop ? '🚫 Dưới ngưỡng ngừng hợp tác (2.0⭐)' : '⚠️ Dưới ngưỡng cần theo dõi (2.5⭐)'}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Gửi đến</label>
+                    <input type="text" class="form-input" value="${p.ownerEmail}" readonly style="opacity:.7">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nội dung báo cáo</label>
+                    <textarea class="form-textarea" id="rpt-msg" style="min-height:120px">Kính gửi chủ nuôi ${p.owner},\n\nThú cưng "${p.name}" hiện có rating ${p.rating.toFixed(1)}/5 sau ${p.totalReviews} lượt đánh giá.${isStop
+                        ? '\n\n🚫 Đây là mức dưới ngưỡng tối thiểu 2.0⭐. Chúng tôi phải tạm ngừng hợp tác.'
+                        : '\n\n⚠️ Đây là mức dưới ngưỡng 2.5⭐. Đề nghị bạn cùng hợp tác cải thiện trong 2 tuần tới.'}\n\nTrân trọng,\nAdmin PawsWork</textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                    <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-report')">Hủy</button>
+                    <button class="btn btn-primary btn-sm" onclick="sendReport(${p.id})">📤 Gửi báo cáo ngay</button>
+                </div>`;
+            openModal('modal-report');
+        }
+
+        function sendReport(id) {
+            const p = lowRatingPets.find(x => x.id === id);
+            closeModal('modal-report');
+            // TODO: gọi API gửi email/notification thật
+            showToast(`📤 Đã gửi báo cáo đến ${p.owner}!`, 'success');
+        }
+
+        async function suspendPet(id, name) {
+            if (!confirm(`Xác nhận ngừng hợp tác chính thức với ${name}?`)) return;
+            const res = await fetch(`/api/admin/pets/${id}/suspend`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`🚫 Đã ngừng hợp tác với ${name}.`, 'warn');
+                await loadLowRating();
+            } else {
+                showToast('Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        function showToast(msg, type = '') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadLowRating);
+    </script>
+}

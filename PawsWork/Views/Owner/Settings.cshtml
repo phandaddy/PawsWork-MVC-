@@ -1,0 +1,264 @@
+@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "Cài Đặt";
+    ViewData["ActivePage"] = "settings";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title">Cài Đặt ⚙️</div>
+        <div class="page-sub">Quản lý tài khoản và tùy chọn cá nhân</div>
+    </div>
+</div>
+
+<div class="grid-2" style="gap:24px">
+
+    <!-- Cột trái -->
+    <div>
+        <!-- Thông tin cá nhân -->
+        <div class="card" style="margin-bottom:20px">
+            <div class="settings-section-title">👤 Thông Tin Cá Nhân</div>
+            <div class="form-group">
+                <label class="form-label">Họ và Tên</label>
+                <input class="form-input" id="settings-name" value="Linh Nguyễn">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input class="form-input" id="settings-email" value="owner@pawswork.vn" type="email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Số Điện Thoại</label>
+                <input class="form-input" id="settings-phone" value="0901 234 567" type="tel">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Địa Chỉ</label>
+                <input class="form-input" id="settings-address" value="Quận 3, TP.HCM">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="savePersonalInfo()">Lưu Thay Đổi</button>
+        </div>
+
+        <!-- Bảo mật -->
+        <div class="card">
+            <div class="settings-section-title">🔐 Bảo Mật</div>
+            <div class="form-group">
+                <label class="form-label">Mật Khẩu Hiện Tại</label>
+                <div style="position:relative">
+                    <input class="form-input" id="pwd-current" type="password" placeholder="••••••••">
+                    <span onclick="togglePwdField('pwd-current')"
+                          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                                 cursor:pointer;font-size:15px;color:var(--text-light)">👁</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mật Khẩu Mới</label>
+                <div style="position:relative">
+                    <input class="form-input" id="pwd-new" type="password" placeholder="••••••••">
+                    <span onclick="togglePwdField('pwd-new')"
+                          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                                 cursor:pointer;font-size:15px;color:var(--text-light)">👁</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Xác Nhận Mật Khẩu Mới</label>
+                <div style="position:relative">
+                    <input class="form-input" id="pwd-confirm" type="password" placeholder="••••••••">
+                    <span onclick="togglePwdField('pwd-confirm')"
+                          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                                 cursor:pointer;font-size:15px;color:var(--text-light)">👁</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="changePassword()">Đổi Mật Khẩu</button>
+        </div>
+    </div>
+
+    <!-- Cột phải -->
+    <div>
+        <!-- Thông báo -->
+        <div class="card" style="margin-bottom:20px">
+            <div class="settings-section-title">🔔 Thông Báo</div>
+            <div class="toggle-wrap">
+                <div class="toggle-info">
+                    <div class="tl">Thông báo lịch làm</div>
+                    <div class="ts">Nhận thông báo khi lịch được xác nhận/hủy</div>
+                </div>
+                <div class="toggle on" id="notif-schedule" onclick="toggleNotifSetting(this, 'schedule')"></div>
+            </div>
+            <div class="toggle-wrap">
+                <div class="toggle-info">
+                    <div class="tl">Thông báo thanh toán</div>
+                    <div class="ts">Nhận thông báo khi nhận được lương</div>
+                </div>
+                <div class="toggle on" id="notif-payment" onclick="toggleNotifSetting(this, 'payment')"></div>
+            </div>
+            <div class="toggle-wrap">
+                <div class="toggle-info">
+                    <div class="tl">Đánh giá từ khách</div>
+                    <div class="ts">Nhận thông báo khi có đánh giá mới</div>
+                </div>
+                <div class="toggle on" id="notif-review" onclick="toggleNotifSetting(this, 'review')"></div>
+            </div>
+            <div class="toggle-wrap">
+                <div class="toggle-info">
+                    <div class="tl">Thông báo sức khỏe</div>
+                    <div class="ts">Báo cáo sức khỏe thú cưng hàng tuần</div>
+                </div>
+                <div class="toggle" id="notif-health" onclick="toggleNotifSetting(this, 'health')"></div>
+            </div>
+            <div class="toggle-wrap">
+                <div class="toggle-info">
+                    <div class="tl">Email marketing</div>
+                    <div class="ts">Nhận tin tức và khuyến mãi từ PawsWork</div>
+                </div>
+                <div class="toggle on" id="notif-marketing" onclick="toggleNotifSetting(this, 'marketing')"></div>
+            </div>
+        </div>
+
+        <!-- Tùy chọn khác -->
+        <div class="card">
+            <div class="settings-section-title">🌐 Tùy Chọn Khác</div>
+            <div class="form-group">
+                <label class="form-label">Ngôn Ngữ</label>
+                <select class="form-select" id="settings-lang">
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Múi Giờ</label>
+                <select class="form-select" id="settings-tz">
+                    <option value="gmt7">GMT+7 (TP.HCM)</option>
+                    <option value="gmt0">GMT+0 (UTC)</option>
+                </select>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px">
+                <button class="btn btn-danger btn-sm" style="width:100%;justify-content:center"
+                        onclick="confirmLogout()">
+                    🚪 Đăng Xuất
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        // ── LOAD PROFILE ──
+        async function loadProfile() {
+            const res = await fetch('/api/owner/profile');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+
+            document.getElementById('settings-name').value = data.fullName;
+            document.getElementById('settings-email').value = data.email;
+            document.getElementById('settings-phone').value = data.phone;
+            document.getElementById('settings-address').value = data.address;
+
+            // Cập nhật avatar/tên trên layout
+            const initials = data.fullName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+            ['owner-sidebar-avatar', 'owner-topbar-avatar', 'owner-profile-avatar-lg'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = initials;
+            });
+            const sidebarName = document.getElementById('owner-sidebar-name');
+            if (sidebarName) sidebarName.textContent = data.fullName;
+        }
+
+        // ── LƯU THÔNG TIN CÁ NHÂN ──
+        async function savePersonalInfo() {
+            const fullName = document.getElementById('settings-name').value.trim();
+            const phone    = document.getElementById('settings-phone').value.trim();
+            const address  = document.getElementById('settings-address').value.trim();
+
+            if (!fullName) { showToast('Vui lòng nhập họ và tên.', 'warn'); return; }
+
+            const res = await fetch('/api/owner/profile', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, phone, address })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                // Cập nhật hiển thị trên layout
+                const initials = fullName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+                ['owner-sidebar-avatar', 'owner-topbar-avatar', 'owner-profile-avatar-lg'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = initials;
+                });
+                const sidebarName = document.getElementById('owner-sidebar-name');
+                if (sidebarName) sidebarName.textContent = fullName;
+                const nameLg = document.getElementById('owner-profile-name-lg');
+                if (nameLg) nameLg.textContent = fullName;
+
+                showToast('✅ Đã lưu thông tin cá nhân thành công!', 'success');
+            } else {
+                showToast(data.message || 'Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        // ── ĐỔI MẬT KHẨU ──
+        async function changePassword() {
+            const current = document.getElementById('pwd-current').value;
+            const newPwd  = document.getElementById('pwd-new').value;
+            const confirm = document.getElementById('pwd-confirm').value;
+
+            if (!current) { showToast('Vui lòng nhập mật khẩu hiện tại.', 'warn'); return; }
+            if (newPwd.length < 6) { showToast('Mật khẩu mới phải ít nhất 6 ký tự.', 'warn'); return; }
+            if (newPwd !== confirm) { showToast('Mật khẩu xác nhận không khớp!', 'error'); return; }
+
+            const res = await fetch('/api/owner/change-password', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currentPassword: current, newPassword: newPwd })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                ['pwd-current', 'pwd-new', 'pwd-confirm'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
+                showToast('🔐 Đã cập nhật mật khẩu thành công!', 'success');
+            } else {
+                showToast(data.message || 'Đổi mật khẩu thất bại!', 'error');
+            }
+        }
+
+        // ── TOGGLE PASSWORD ──
+        function togglePwdField(id) {
+            const input = document.getElementById(id);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        // ── THÔNG BÁO (chỉ UI, chưa có API) ──
+        function toggleNotifSetting(el, key) {
+            el.classList.toggle('on');
+            const isOn = el.classList.contains('on');
+            const labels = {
+                schedule: 'Thông báo lịch làm', payment: 'Thông báo thanh toán',
+                review: 'Đánh giá từ khách', health: 'Thông báo sức khỏe', marketing: 'Email marketing'
+            };
+            showToast(`${isOn ? '🔔 Bật' : '🔕 Tắt'} ${labels[key]}`, 'info');
+        }
+
+        // ── ĐĂNG XUẤT ──
+        async function confirmLogout() {
+            if (!confirm('Bạn có chắc muốn đăng xuất không?')) return;
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/Home/Login';
+        }
+
+        // ── HELPERS ──
+        function showToast(msg, type = '') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => {
+                t.style.animation = 'tIn .28s ease reverse';
+                setTimeout(() => t.remove(), 280);
+            }, 3200);
+        }
+
+        window.addEventListener('load', loadProfile);
+    </script>
+}

@@ -1,0 +1,159 @@
+@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "Trợ Giúp & Hỗ Trợ";
+    ViewData["ActivePage"] = "help";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title">Trợ Giúp & Hỗ Trợ ❓</div>
+        <div class="page-sub">Tìm câu trả lời hoặc liên hệ đội ngũ hỗ trợ</div>
+    </div>
+</div>
+
+<div class="grid-2" style="gap:24px">
+    <!-- Cột trái: FAQ -->
+    <div>
+        <div class="card" style="margin-bottom:20px">
+            <div class="card-header"><span class="card-title">❓ Câu Hỏi Thường Gặp</span></div>
+            <div id="faq-list"></div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Liên hệ -->
+    <div>
+        <div class="card" style="margin-bottom:20px">
+            <div class="card-header"><span class="card-title">📧 Liên Hệ Hỗ Trợ</span></div>
+            <div class="form-group">
+                <label class="form-label">Chủ đề</label>
+                <select class="form-select" id="support-topic">
+                    <option>Vấn đề về lịch làm</option>
+                    <option>Vấn đề thanh toán</option>
+                    <option>Vấn đề thú cưng</option>
+                    <option>Khác</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mô tả vấn đề</label>
+                <textarea class="form-textarea" id="support-message"
+                          placeholder="Mô tả chi tiết vấn đề của bạn..." rows="4"></textarea>
+            </div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center"
+                    onclick="submitSupportRequest()">
+                Gửi Yêu Cầu
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span class="card-title">📞 Liên Hệ Trực Tiếp</span></div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;
+                            background:var(--cream);border-radius:var(--radius-md)">
+                    <span style="font-size:22px">📱</span>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">Hotline</div>
+                        <div style="font-size:13px;color:var(--text-mid)">1800 - PawsWork (miễn phí)</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;
+                            background:var(--cream);border-radius:var(--radius-md)">
+                    <span style="font-size:22px">💬</span>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">Live Chat</div>
+                        <div style="font-size:13px;color:var(--text-mid)">Thứ 2–CN: 8:00 – 22:00</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;
+                            background:var(--cream);border-radius:var(--radius-md)">
+                    <span style="font-size:22px">📍</span>
+                    <div>
+                        <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">Địa Chỉ</div>
+                        <div style="font-size:13px;color:var(--text-mid)">123 Lê Lợi, Q.1 &amp; 456 Nguyễn Văn Linh, Q.7</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ── DATA ──
+    const faqData = [
+        {
+            q: 'Thú cưng cần điều kiện gì để được làm việc?',
+            a: 'Thú cưng cần đầy đủ hồ sơ tiêm chủng, sức khỏe tốt, và phải được xét duyệt bởi bác sĩ thú y của quán. Chúng tôi ưu tiên những bé thân thiện, không hung hăng, trên 6 tháng tuổi.'
+        },
+        {
+            q: 'Mức lương chi tiết như thế nào?',
+            a: 'Mỗi ca làm 4 tiếng: 60,000đ. Ngoài ra có thưởng hiệu suất cuối tháng nếu đạt rating trên 4.5 sao. Phí ăn uống tại quán là 10,000đ/ca nếu chủ nuôi muốn cho bé ăn tại quán.'
+        },
+        {
+            q: 'Tôi có thể hủy lịch không?',
+            a: 'Được. Bạn có thể hủy lịch miễn phí nếu hủy trước 8 tiếng so với giờ bắt đầu ca. Nếu hủy trong vòng 8 tiếng trước giờ làm (sau khi admin đã xác nhận), sẽ bị phạt 30,000đ.'
+        },
+        {
+            q: 'Nếu thú cưng bị ốm trong ca làm thì sao?',
+            a: 'Quán có bác sĩ thú y trực tuyến 24/7 và đội ngũ chăm sóc chuyên nghiệp. Chi phí khám chữa bệnh trong ca làm được quán hỗ trợ toàn bộ. Chúng tôi sẽ liên hệ ngay với chủ nuôi.'
+        },
+        {
+            q: 'Thú cưng rating thấp sẽ bị xử lý thế nào?',
+            a: 'Dưới 2.5 sao: ghi trạng thái "Theo Dõi", gửi báo cáo cho chủ nuôi, có cơ hội cải thiện trong 1 tháng. Dưới 2.0 sao: tạm ngừng hợp tác. Chủ nuôi sẽ nhận thông báo chi tiết kèm các đánh giá cụ thể.'
+        },
+        {
+            q: 'Nạp và rút tiền từ Wallet như thế nào?',
+            a: 'Vào mục Ví Tiền → nhấn Nạp Tiền hoặc Rút Tiền. Nạp tối thiểu 50,000đ, rút tối thiểu 100,000đ. Thời gian xử lý: nạp ngay lập tức, rút trong 1–2 ngày làm việc.'
+        }
+    ];
+
+    // ── RENDER FAQ ──
+    function renderFAQ() {
+        const container = document.getElementById('faq-list');
+        if (!container) return;
+        container.innerHTML = faqData.map((item, i) => `
+            <div class="faq-item">
+                <div class="faq-q" onclick="toggleFAQ(${i})" style="cursor:pointer">
+                    <span>${item.q}</span>
+                    <span id="faq-arrow-${i}" style="font-size:16px;transition:transform .2s;flex-shrink:0">▾</span>
+                </div>
+                <div id="faq-a-${i}" class="faq-a" style="display:none">${item.a}</div>
+            </div>
+        `).join('');
+    }
+
+    function toggleFAQ(i) {
+        const a     = document.getElementById('faq-a-' + i);
+        const arrow = document.getElementById('faq-arrow-' + i);
+        const isOpen = a.style.display !== 'none';
+        a.style.display       = isOpen ? 'none' : 'block';
+        arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
+    }
+
+    // ── SUBMIT SUPPORT ──
+    function submitSupportRequest() {
+        const msg = document.getElementById('support-message').value.trim();
+        if (!msg) {
+            showToast('Vui lòng mô tả vấn đề trước khi gửi.', 'warn');
+            return;
+        }
+        document.getElementById('support-message').value = '';
+        showToast('Đã gửi yêu cầu hỗ trợ! Chúng tôi sẽ phản hồi trong 24 giờ. 📧', 'success');
+    }
+
+    // ── HELPERS ──
+    function showToast(msg, type = '') {
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        const icons = { success:'✅', error:'❌', warn:'⚠️' };
+        t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+        document.getElementById('toaster').appendChild(t);
+        setTimeout(() => {
+            t.style.animation = 'tIn .28s ease reverse';
+            setTimeout(() => t.remove(), 280);
+        }, 3200);
+    }
+
+    // ── INIT ──
+    window.addEventListener('load', renderFAQ);
+</script>
+}

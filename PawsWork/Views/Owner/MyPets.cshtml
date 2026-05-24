@@ -1,0 +1,511 @@
+﻿@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "My Pets";
+    ViewData["ActivePage"] = "pets";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title">My Pets 🐾</div>
+        <div class="page-sub">Quản lý hồ sơ và sức khỏe thú cưng</div>
+    </div>
+    <button class="btn btn-orange btn-sm" onclick="openAddPetModal()">+ Thêm Thú Cưng</button>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+    <div class="chip active" id="pets-filter-all" onclick="filterPets('all',this)">Tất Cả</div>
+    <div class="chip" id="pets-filter-working" onclick="filterPets('working',this)">Đang Làm ✅</div>
+    <div class="chip" id="pets-filter-staying" onclick="filterPets('staying',this)">Đang Ở 🏠</div>
+    <div class="chip" id="pets-filter-pending" onclick="filterPets('pending',this)">Chờ Duyệt ⏳</div>
+</div>
+
+<div class="pet-grid" id="pets-grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+
+<!-- Modal: Thêm Thú Cưng -->
+<!-- ═══ MODALS ═══ -->
+<!-- ADD PET MODAL -->
+<div class="modal-overlay" id="add-pet-modal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <div>
+                <div style="
+                    font-size: 18px;
+                    font-weight: 800;
+                    color: var(--brown-dark);
+                    ">
+                    Thêm Thú Cưng Mới 🐾
+                </div>
+                <div style="font-size: 13px; color: var(--text-light)">
+                    Điền đầy đủ thông tin để đăng ký
+                </div>
+            </div>
+            <span class="modal-close" onclick="closeModal('add-pet-modal')">✕</span>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Tên thú cưng *</label><input class="form-input"
+                                                                       id="add-name"
+                                                                       placeholder="Vd: Mochi, Bông, Luna..." />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Loài *</label>
+                <select class="form-select" id="add-species">
+                    <option value="">Chọn loài</option>
+                    <option value="cat">Mèo 🐱</option>
+                    <option value="dog">Chó 🐶</option>
+                    <option value="rabbit">Thỏ 🐰</option>
+                    <option value="hamster">Hamster 🐹</option>
+                    <option value="other">Khác</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Giống *</label><input class="form-input"
+                                                                id="add-breed"
+                                                                placeholder="Vd: British Shorthair, Corgi..." />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Giới tính *</label>
+                <select class="form-select" id="add-gender">
+                    <option value="">Chọn</option>
+                    <option value="female">Cái 🚺</option>
+                    <option value="male">Đực 🚹</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row-3">
+            <div class="form-group">
+                <label class="form-label">Tuổi (tháng) *</label><input class="form-input"
+                                                                       id="add-age"
+                                                                       type="number"
+                                                                       placeholder="Vd: 24"
+                                                                       min="1" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Cân nặng (kg)</label><input class="form-input"
+                                                                      id="add-weight"
+                                                                      type="number"
+                                                                      placeholder="Vd: 4.5"
+                                                                      step="0.1" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Màu lông</label><input class="form-input"
+                                                                 id="add-color"
+                                                                 placeholder="Vd: Cam vàng, Trắng đen" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Đặc điểm nổi bật</label><textarea class="form-textarea"
+                                                                        id="add-notes"
+                                                                        placeholder="Mô tả tính cách, điểm đặc biệt của thú cưng..."
+                                                                        rows="3"></textarea>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Ảnh đại diện</label>
+            <input type="file"
+                   id="add-file-input"
+                   accept="image/*"
+                   style="display: none"
+                   onchange="
+            handleImageUpload(
+            this,
+            'add-upload-area',
+            'add-img-preview',
+            'add-img-fallback',
+            )
+            " />
+            <div class="upload-area"
+                 onclick="document.getElementById('add-file-input').click()"
+                 id="add-upload-area">
+                <div id="add-img-fallback">
+                    <div class="upload-icon">📷</div>
+                    <p>Nhấp để chọn ảnh từ máy tính (JPG, PNG, GIF — tối đa 5MB)</p>
+                </div>
+                <div id="add-img-preview"
+                     style="
+                    display: none;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 8px;
+                    ">
+                    <img id="add-img-preview-img"
+                         src=""
+                         alt="preview"
+                         style="
+                    width: 100px;
+                    height: 100px;
+                    object-fit: cover;
+                    border-radius: var(--radius-lg);
+                    border: 2px solid var(--border);
+                    " />
+                    <div style="
+                        font-size: 12px;
+                        color: var(--green-dark);
+                        font-weight: 700;
+                        ">
+                        ✅ Đã chọn ảnh! Nhấp để đổi ảnh khác
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            ">
+            <input type="checkbox"
+                   id="add-vaccinated"
+                   style="width: 18px; height: 18px; accent-color: var(--brown)" />
+            <label for="add-vaccinated"
+                   style="
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dark);
+            cursor: pointer;
+            ">Đã tiêm chủng đầy đủ (bắt buộc để được duyệt)</label>
+        </div>
+        <div id="add-pet-error" style="display: none" class="conflict-warn">
+            ⚠️ Vui lòng điền đầy đủ thông tin bắt buộc (*).
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal('add-pet-modal')">
+                Hủy
+            </button>
+            <button class="btn btn-primary" onclick="submitAddPet()">
+                Đăng Ký Thú Cưng →
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- PET DETAIL MODAL -->
+<div class="modal-overlay" id="pet-detail-modal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <div>
+                <div style="
+                    font-size: 18px;
+                    font-weight: 800;
+                    color: var(--brown-dark);
+                    "
+                     id="pet-detail-title">
+                    Chi Tiết Thú Cưng
+                </div>
+                <div style="font-size: 13px; color: var(--text-light)"
+                     id="pet-detail-sub">
+                    Thông tin đầy đủ
+                </div>
+            </div>
+            <span class="modal-close" onclick="closeModal('pet-detail-modal')">✕</span>
+        </div>
+        <div id="pet-detail-content"></div>
+        <div class="modal-actions" id="pet-detail-actions"></div>
+    </div>
+</div>
+
+<!-- PET EDIT MODAL -->
+<div class="modal-overlay" id="pet-edit-modal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <div>
+                <div style="
+                    font-size: 18px;
+                    font-weight: 800;
+                    color: var(--brown-dark);
+                    ">
+                    Chỉnh Sửa Hồ Sơ ✏️
+                </div>
+            </div>
+            <span class="modal-close" onclick="closeModal('pet-edit-modal')">✕</span>
+        </div>
+        <div id="pet-edit-content"></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline"
+                    onclick="closeModal('pet-edit-modal')">
+                Hủy
+            </button>
+            <button class="btn btn-primary" onclick="submitEditPet()">
+                Lưu Thay Đổi
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let pets = [];
+        let allPets = [];
+        let editingPetId = null;
+        let pendingPhotoUrl = null;
+        let pendingEditPhotoUrl = null;
+        let currentPetsFilter = 'all';
+
+        // ===================== LOAD DATA =====================
+        async function loadPets() {
+            const res = await fetch('/api/owner/pets');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            allPets = await res.json();
+            pets = [...allPets];
+            renderPetsGrid();
+        }
+
+        // ===================== RENDER GRID =====================
+        function renderPetsGrid(filter) {
+            filter = filter || currentPetsFilter;
+            const container = document.getElementById('pets-grid');
+            if (!container) return;
+            let filtered = filter === 'all' ? pets : pets.filter(p => p.status === filter);
+
+            document.getElementById('pets-filter-all').textContent = `Tất Cả (${pets.length})`;
+            document.getElementById('pets-filter-working').textContent = `Đang Làm ✅ (${pets.filter(p => p.status === 'working').length})`;
+            document.getElementById('pets-filter-staying').textContent = `Đang Ở 🏠 (${pets.filter(p => p.status === 'staying').length})`;
+            document.getElementById('pets-filter-pending').textContent = `Chờ Duyệt ⏳ (${pets.filter(p => p.status === 'pending').length})`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🐾</div><p>Không có thú cưng nào trong mục này</p></div>';
+                return;
+            }
+            const statusText = { working: 'Đang Làm', staying: 'Đang Ở', pending: 'Chờ Duyệt', rejected: 'Ngừng HT' };
+            const statusBadge = { working: 'badge-working', staying: 'badge-staying', pending: 'badge-pending', rejected: 'badge-rejected' };
+            const bgMap = { cat: 'cat-bg', dog: 'dog-bg', rabbit: 'rabbit-bg', hamster: 'rabbit-bg', other: 'cat-bg' };
+
+            container.innerHTML = filtered.map(p => `
+                <div class="pet-card">
+                    <div class="pet-card-img ${p.photoUrl ? '' : (bgMap[p.species] || 'cat-bg')}" style="${p.photoUrl ? 'background:none;padding:0;' : ''}">
+                        ${p.photoUrl ? `<img src="${p.photoUrl}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;display:block">` : p.emoji}
+                        ${p.rating > 0 && p.rating < 2.5 ? `<div style="position:absolute;top:8px;right:8px;background:#F4736A;color:white;font-size:10px;font-weight:700;padding:3px 7px;border-radius:12px">⚠️ Rating Thấp</div>` : ''}
+                    </div>
+                    <div class="pet-card-body">
+                        <div style="display:flex;justify-content:space-between;align-items:start">
+                            <div><div class="pet-name">${p.name}</div><div class="pet-breed">${p.breed} · ${p.gender === 'female' ? 'Cái' : 'Đực'} · ${p.ageDisplay}</div></div>
+                            <span class="badge ${statusBadge[p.status]}">${statusText[p.status]}</span>
+                        </div>
+                        <div style="margin-top:10px;display:flex;flex-direction:column;gap:5px">
+                            <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--text-light)">Sức Khỏe</span><span style="font-weight:700;color:${p.health === 'excellent' ? 'var(--green-dark)' : p.health === 'good' ? 'var(--brown)' : '#D4574A'}">${p.health === 'excellent' ? 'Xuất Sắc' : p.health === 'good' ? 'Tốt' : 'Cần Theo Dõi'}</span></div>
+                            <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--text-light)">Rating</span><span style="font-weight:700;color:var(--orange-soft)">${p.rating > 0 ? '⭐ ' + p.rating : 'Chưa có'}</span></div>
+                            <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--text-light)">Tiêm Chủng</span><span style="font-weight:700;color:${p.vaccinated ? 'var(--green-dark)' : '#D4574A'}">${p.vaccinated ? '✅ Đầy Đủ' : '❌ Chưa Cập Nhật'}</span></div>
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:12px">
+                            <button class="btn btn-outline btn-sm" style="flex:1;justify-content:center" onclick="openPetDetail(${p.id})">👁 Xem</button>
+                            <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center" onclick="openPetEdit(${p.id})">✏️ Sửa</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterPets(filter, el) {
+            currentPetsFilter = filter;
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            renderPetsGrid(filter);
+        }
+
+        // ===================== PET DETAIL =====================
+        function openPetDetail(petId) {
+            const p = pets.find(x => x.id === petId);
+            if (!p) return;
+            document.getElementById('pet-detail-title').textContent = `${p.emoji} ${p.name}`;
+            document.getElementById('pet-detail-sub').textContent = `${p.breed} · ${p.ageDisplay}`;
+            const statusText = { working: 'Đang Làm', staying: 'Đang Ở', pending: 'Chờ Duyệt', rejected: 'Ngừng HT' };
+            const statusBadge = { working: 'badge-working', staying: 'badge-staying', pending: 'badge-pending', rejected: 'badge-rejected' };
+            document.getElementById('pet-detail-content').innerHTML = `
+                <div style="display:flex;gap:16px;margin-bottom:16px;align-items:flex-start">
+                    <div style="width:100px;height:100px;border-radius:var(--radius-lg);background:var(--cream-dark);display:flex;align-items:center;justify-content:center;font-size:52px;flex-shrink:0;overflow:hidden">
+                        ${p.photoUrl ? `<img src="${p.photoUrl}" style="width:100%;height:100%;object-fit:cover">` : p.emoji}
+                    </div>
+                    <div class="modal-info" style="flex:1">
+                        <div class="info-row"><span class="info-label">Tên</span><span class="info-val">${p.name}</span></div>
+                        <div class="info-row"><span class="info-label">Giống</span><span class="info-val">${p.breed}</span></div>
+                        <div class="info-row"><span class="info-label">Giới Tính</span><span class="info-val">${p.gender === 'female' ? '🚺 Cái' : '🚹 Đực'}</span></div>
+                        <div class="info-row"><span class="info-label">Tuổi</span><span class="info-val">${p.ageDisplay}</span></div>
+                        <div class="info-row"><span class="info-label">Cân Nặng</span><span class="info-val">${p.weight} kg</span></div>
+                        <div class="info-row"><span class="info-label">Màu Lông</span><span class="info-val">${p.color}</span></div>
+                        <div class="info-row"><span class="info-label">Tiêm Chủng</span><span class="info-val">${p.vaccinated ? '✅ Đầy Đủ' : '❌ Chưa Cập Nhật'}</span></div>
+                        <div class="info-row"><span class="info-label">Sức Khỏe</span><span class="info-val">${p.health === 'excellent' ? '✅ Xuất Sắc' : p.health === 'good' ? '✅ Tốt' : '⚠️ Cần Theo Dõi'}</span></div>
+                        <div class="info-row"><span class="info-label">Trạng Thái</span><span class="info-val"><span class="badge ${statusBadge[p.status]}">${statusText[p.status]}</span></span></div>
+                        ${p.rating > 0 ? `<div class="info-row"><span class="info-label">Rating</span><span class="info-val" style="color:var(--orange-soft);font-weight:700">⭐ ${p.rating}</span></div>` : ''}
+                    </div>
+                </div>
+                ${p.notes ? `<div style="background:var(--cream);border-radius:var(--radius-md);padding:12px 14px"><div style="font-size:13px;font-weight:700;margin-bottom:4px">📝 Ghi Chú</div><div style="font-size:13px;color:var(--text-mid);line-height:1.5">${p.notes}</div></div>` : ''}
+            `;
+            document.getElementById('pet-detail-actions').innerHTML = `
+                <button class="btn btn-outline" onclick="closeModal('pet-detail-modal')">Đóng</button>
+                <button class="btn btn-primary" onclick="closeModal('pet-detail-modal');openPetEdit(${p.id})">✏️ Chỉnh Sửa</button>
+            `;
+            openModal('pet-detail-modal');
+        }
+
+        // ===================== EDIT PET =====================
+        function openPetEdit(petId) {
+            editingPetId = petId;
+            const p = pets.find(x => x.id === petId);
+            if (!p) return;
+            pendingEditPhotoUrl = null;
+            document.getElementById('pet-edit-content').innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Tên *</label><input class="form-input" id="edit-name" value="${p.name}"></div>
+                    <div class="form-group"><label class="form-label">Giống *</label><input class="form-input" id="edit-breed" value="${p.breed}"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Cân Nặng (kg)</label><input class="form-input" id="edit-weight" type="number" value="${p.weight}" step="0.1"></div>
+                    <div class="form-group"><label class="form-label">Màu Lông</label><input class="form-input" id="edit-color" value="${p.color}"></div>
+                </div>
+                <div class="form-group"><label class="form-label">Ghi Chú</label><textarea class="form-textarea" id="edit-notes" rows="3">${p.notes}</textarea></div>
+                <div class="form-group">
+                    <label class="form-label">Cập Nhật Ảnh</label>
+                    <input type="file" id="edit-file-input" accept="image/*" style="display:none"
+                           onchange="handleImageUpload(this,'edit-upload-area','edit-img-preview','edit-img-fallback')">
+                    <div class="upload-area" onclick="document.getElementById('edit-file-input').click()" id="edit-upload-area">
+                        <div id="edit-img-fallback" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                            ${p.photoUrl ? `<img src="${p.photoUrl}" style="width:80px;height:80px;object-fit:cover;border-radius:var(--radius-lg)"><p style="font-size:12px">Nhấp để đổi ảnh</p>` : `<div style="font-size:36px">${p.emoji}</div><p>Nhấp để chọn ảnh</p>`}
+                        </div>
+                        <div id="edit-img-preview" style="display:none;flex-direction:column;align-items:center;gap:8px">
+                            <img id="edit-img-preview-img" src="" style="width:100px;height:100px;object-fit:cover;border-radius:var(--radius-lg)">
+                            <div style="font-size:12px;color:var(--green-dark);font-weight:700">✅ Đã chọn ảnh mới</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <input type="checkbox" id="edit-vaccinated" style="width:18px;height:18px;accent-color:var(--brown)" ${p.vaccinated ? 'checked' : ''}>
+                    <label for="edit-vaccinated" style="font-size:14px;font-weight:600;cursor:pointer">Đã tiêm chủng đầy đủ</label>
+                </div>
+            `;
+            openModal('pet-edit-modal');
+        }
+
+        async function submitEditPet() {
+            const res = await fetch(`/api/owner/pets/${editingPetId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('edit-name').value.trim(),
+                    breed: document.getElementById('edit-breed').value.trim(),
+                    weight: parseFloat(document.getElementById('edit-weight').value) || 0,
+                    color: document.getElementById('edit-color').value.trim(),
+                    notes: document.getElementById('edit-notes').value.trim(),
+                    vaccinated: document.getElementById('edit-vaccinated').checked
+                })
+            });
+
+            if (res.ok) {
+                if (pendingEditPhotoUrl) {
+                    await fetch(`/api/owner/pets/${editingPetId}/photo`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ url: pendingEditPhotoUrl })
+                    });
+                    pendingEditPhotoUrl = null;
+                }
+                closeModal('pet-edit-modal');
+                showToast('✅ Đã cập nhật thông tin thú cưng!', 'success');
+                await loadPets();
+            } else {
+                showToast('❌ Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        // ===================== ADD PET =====================
+        function openAddPetModal() {
+            ['add-name', 'add-breed', 'add-color', 'add-notes'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('add-species').value = '';
+            document.getElementById('add-gender').value = '';
+            document.getElementById('add-age').value = '';
+            document.getElementById('add-weight').value = '';
+            document.getElementById('add-vaccinated').checked = false;
+            document.getElementById('add-pet-error').style.display = 'none';
+            document.getElementById('add-file-input').value = '';
+            document.getElementById('add-img-preview').style.display = 'none';
+            document.getElementById('add-img-fallback').style.display = 'flex';
+            pendingPhotoUrl = null;
+            openModal('add-pet-modal');
+        }
+
+        async function submitAddPet() {
+            const name = document.getElementById('add-name').value.trim();
+            const species = document.getElementById('add-species').value;
+            const breed = document.getElementById('add-breed').value.trim();
+            const gender = document.getElementById('add-gender').value;
+            const age = parseInt(document.getElementById('add-age').value);
+            if (!name || !species || !breed || !gender || !age) {
+                document.getElementById('add-pet-error').style.display = 'block';
+                return;
+            }
+
+            const res = await fetch('/api/owner/pets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name, species, breed, gender, age,
+                    weight: parseFloat(document.getElementById('add-weight').value) || 0,
+                    color: document.getElementById('add-color').value.trim() || '',
+                    notes: document.getElementById('add-notes').value.trim(),
+                    vaccinated: document.getElementById('add-vaccinated').checked,
+                    photoUrl: pendingPhotoUrl || null
+                })
+            });
+
+            if (res.ok) {
+                closeModal('add-pet-modal');
+                showToast('🐾 Đã đăng ký thành công! Đang chờ xét duyệt.');
+                await loadPets();
+            } else {
+                showToast('❌ Có lỗi xảy ra, thử lại!', 'error');
+            }
+        }
+
+        // ===================== UPLOAD ẢNH =====================
+        async function handleImageUpload(input, areaId, previewId, fallbackId) {
+            const file = input.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { showToast('⚠️ Ảnh quá lớn! Dưới 5MB.', 'warn'); return; }
+
+            // Preview tạm bằng base64
+            const reader = new FileReader();
+            reader.onload = e => {
+                document.getElementById(previewId + '-img').src = e.target.result;
+                document.getElementById(previewId).style.display = 'flex';
+                document.getElementById(fallbackId).style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+
+            // Upload lên server
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch('/api/owner/pets/upload-photo', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (areaId === 'add-upload-area') pendingPhotoUrl = data.url;
+                if (areaId === 'edit-upload-area') pendingEditPhotoUrl = data.url;
+                showToast('✅ Ảnh đã tải lên!', 'success');
+            } else {
+                showToast('❌ Upload ảnh thất bại!', 'error');
+            }
+        }
+
+        // ===================== HELPERS =====================
+        function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+        function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+        });
+
+        function showToast(msg, type = '') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', warn: '⚠️' };
+            t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadPets);
+    </script>
+}

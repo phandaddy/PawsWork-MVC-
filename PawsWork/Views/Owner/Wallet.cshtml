@@ -1,0 +1,276 @@
+@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "Ví Tiền";
+    ViewData["ActivePage"] = "wallet";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title">Ví Tiền 💰</div>
+        <div class="page-sub">Theo dõi thu nhập và giao dịch</div>
+    </div>
+</div>
+
+<!-- Wallet Card -->
+<div class="wallet-card" style="margin-bottom:24px">
+    <div style="position:relative;z-index:1">
+        <div class="wallet-label">TỔNG SỐ DƯ</div>
+        <div class="wallet-amount" id="wallet-balance-display">₫ 840,000</div>
+        <div class="wallet-meta">
+            <div class="wallet-meta-item">
+                <div class="wl">Thu Nhập Tháng Này</div>
+                <div class="wv" id="wallet-income-month">₫ 1,200,000</div>
+            </div>
+            <div class="wallet-meta-item">
+                <div class="wl">Chi Tiêu Tháng Này</div>
+                <div class="wv" id="wallet-expense-month">₫ 360,000</div>
+            </div>
+        </div>
+        <div class="wallet-actions">
+            <button class="wallet-btn" onclick="openWalletModal('deposit')">⬆️ Nạp Tiền</button>
+            <button class="wallet-btn" onclick="openWalletModal('withdraw')">⬇️ Rút Tiền</button>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="grid-2" style="margin-bottom:24px">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Thu - Chi Tháng Này</span>
+            <span class="card-sub">Nhấp để xem chi tiết</span>
+        </div>
+        <div class="bar-chart" id="wallet-chart"></div>
+        <div class="bar-labels" id="wallet-chart-labels"></div>
+        <div style="display:flex;gap:16px;margin-top:10px;justify-content:center">
+            <div class="legend-item">
+                <div class="legend-dot" style="background:var(--green-soft)"></div>
+                <span style="font-size:12px">Thu nhập</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot" style="background:var(--pink-soft)"></div>
+                <span style="font-size:12px">Chi tiêu</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><span class="card-title">Phân Tích Thu Nhập</span></div>
+        <div id="income-breakdown"></div>
+    </div>
+</div>
+
+<!-- Transaction History -->
+<div class="card">
+    <div class="card-header"><span class="card-title">Lịch Sử Giao Dịch</span></div>
+    <div class="tab-bar" style="margin-bottom:16px">
+        <div class="tab-btn active" id="tx-tab-all"     onclick="filterTransactions('all',this)">Tất Cả</div>
+        <div class="tab-btn"        id="tx-tab-earning" onclick="filterTransactions('earning',this)">Thu Nhập 💚</div>
+        <div class="tab-btn"        id="tx-tab-expense" onclick="filterTransactions('expense',this)">Chi Tiêu 🔴</div>
+    </div>
+    <div id="transactions-list"></div>
+</div>
+
+<!-- Modal: Nạp / Rút tiền -->
+<div class="modal-overlay" id="wallet-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:600;align-items:center;justify-content:center">
+    <div style="background:white;border-radius:var(--radius-xl);padding:32px;width:100%;max-width:400px;box-shadow:var(--shadow-lg)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+            <div style="font-size:16px;font-weight:800;color:var(--brown-dark)" id="wallet-modal-title">Nạp Tiền</div>
+            <button onclick="closeWalletModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-light)">✕</button>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Số tiền (VNĐ)</label>
+            <input class="form-input" type="number" id="wallet-amount-input" placeholder="VD: 200000" min="10000" step="10000">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Phương thức</label>
+            <select class="form-select" id="wallet-method-select">
+                <option value="bank">🏦 Chuyển khoản ngân hàng</option>
+                <option value="momo">💜 MoMo</option>
+                <option value="zalopay">🔵 ZaloPay</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px" onclick="confirmWalletAction()">
+            Xác Nhận
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let walletData = null;
+        let transactions = [];
+        let currentTxFilter = 'all';
+        let walletModalMode = 'deposit';
+
+        async function loadWallet() {
+            const res = await fetch('/api/owner/wallet');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            walletData = await res.json();
+            transactions = walletData.transactions;
+            renderBalance();
+            renderChart();
+            renderIncomeBreakdown();
+            renderTransactions();
+        }
+
+        function renderBalance() {
+            document.getElementById('wallet-balance-display').textContent = formatMoney(walletData.balanceVnd);
+            document.getElementById('wallet-income-month').textContent = formatMoney(walletData.thisMonthIncome);
+            document.getElementById('wallet-expense-month').textContent = formatMoney(walletData.thisMonthExpense);
+        }
+
+        function renderChart() {
+            const chart  = document.getElementById('wallet-chart');
+            const labels = document.getElementById('wallet-chart-labels');
+            if (!chart || !labels) return;
+            // Nhóm theo tuần trong tháng
+            const weeks = ['T1','T2','T3','T4'];
+            const chartData = weeks.map((w, i) => {
+                const weekTx = transactions.filter(t => {
+                    const d = new Date(t.date).getDate();
+                    return d >= i*7+1 && d <= (i+1)*7;
+                });
+                return {
+                    week: w,
+                    income: weekTx.filter(t => t.type === 'earning').reduce((s,t) => s + Number(t.amount), 0),
+                    expense: weekTx.filter(t => t.type === 'expense').reduce((s,t) => s + Math.abs(Number(t.amount)), 0)
+                };
+            });
+            const maxVal = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1);
+            chart.innerHTML = chartData.map(d => `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1">
+                    <div style="display:flex;gap:3px;align-items:flex-end;height:120px">
+                        <div title="Thu: ${formatMoney(d.income)}"
+                             style="width:18px;background:var(--green-soft);border-radius:4px 4px 0 0;
+                                    height:${Math.max(Math.round(d.income/maxVal*110),2)}px;cursor:pointer;transition:opacity .2s"
+                             onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'"></div>
+                        <div title="Chi: ${formatMoney(d.expense)}"
+                             style="width:18px;background:var(--pink-soft);border-radius:4px 4px 0 0;
+                                    height:${Math.max(Math.round(d.expense/maxVal*110),2)}px;cursor:pointer;transition:opacity .2s"
+                             onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'"></div>
+                    </div>
+                </div>
+            `).join('');
+            labels.innerHTML = chartData.map(d =>
+                `<div style="flex:1;text-align:center;font-size:11px;color:var(--text-light);font-weight:600">${d.week}</div>`
+            ).join('');
+        }
+
+        function renderIncomeBreakdown() {
+            const el = document.getElementById('income-breakdown');
+            if (!el) return;
+            const totalIncome = walletData.thisMonthIncome || 1;
+            const salary = transactions.filter(t => t.type === 'earning' && t.desc.includes('Lương'))
+                .reduce((s,t) => s + Number(t.amount), 0);
+            const bonus = transactions.filter(t => t.type === 'earning' && t.desc.includes('Bonus'))
+                .reduce((s,t) => s + Number(t.amount), 0);
+            const other = totalIncome - salary - bonus;
+            const items = [
+                { label:'Lương ca làm', amount: salary, pct: Math.round(salary/totalIncome*100), color:'var(--green-soft)' },
+                { label:'Bonus rating',  amount: bonus,  pct: Math.round(bonus/totalIncome*100),  color:'var(--orange-soft)' },
+                { label:'Khác',          amount: other > 0 ? other : 0,  pct: Math.round((other > 0 ? other : 0)/totalIncome*100),  color:'var(--blue-soft)' },
+            ];
+            el.innerHTML = items.map(item => `
+                <div style="margin-bottom:16px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                        <span style="font-size:13px;font-weight:600;color:var(--brown-dark)">${item.label}</span>
+                        <span style="font-size:13px;font-weight:700;color:var(--brown)">${formatMoney(item.amount)}</span>
+                    </div>
+                    <div style="height:8px;background:var(--cream-dark);border-radius:4px;overflow:hidden">
+                        <div style="height:100%;width:${item.pct}%;background:${item.color};border-radius:4px;transition:width .5s"></div>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-light);margin-top:3px">${item.pct}% tổng thu nhập</div>
+                </div>
+            `).join('');
+        }
+
+        function filterTransactions(type, el) {
+            currentTxFilter = type;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (el) el.classList.add('active');
+            renderTransactions();
+        }
+
+        function renderTransactions() {
+            const el = document.getElementById('transactions-list');
+            if (!el) return;
+            const filtered = currentTxFilter === 'all'
+                ? transactions
+                : transactions.filter(t => t.type === currentTxFilter);
+            if (filtered.length === 0) {
+                el.innerHTML = '<div class="empty-state"><div class="empty-icon">💸</div><p>Không có giao dịch nào</p></div>';
+                return;
+            }
+            el.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px">' +
+                filtered.map(t => {
+                    const isEarning = t.type === 'earning';
+                    const amt = Math.abs(Number(t.amount));
+                    return `
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px;
+                                background:${isEarning ? 'var(--green-pale)' : '#FDE8E8'};border-radius:var(--radius-md)">
+                        <div style="font-size:22px">${isEarning ? '💚' : '🔴'}</div>
+                        <div style="flex:1">
+                            <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">${t.desc}</div>
+                            <div style="font-size:11px;color:var(--text-light)">${formatDate(t.date)}</div>
+                        </div>
+                        <div style="font-size:14px;font-weight:800;color:${isEarning ? 'var(--green-dark)' : 'var(--red-dark)'}">
+                            ${isEarning ? '+' : '-'}${formatMoney(amt)}
+                        </div>
+                    </div>`;
+                }).join('') + '</div>';
+        }
+
+        function openWalletModal(mode) {
+            walletModalMode = mode;
+            document.getElementById('wallet-modal-title').textContent = mode === 'deposit' ? '⬆️ Nạp Tiền' : '⬇️ Rút Tiền';
+            document.getElementById('wallet-amount-input').value = '';
+            document.getElementById('wallet-modal').style.display = 'flex';
+        }
+
+        function closeWalletModal() {
+            document.getElementById('wallet-modal').style.display = 'none';
+        }
+
+        async function confirmWalletAction() {
+            const amount = parseInt(document.getElementById('wallet-amount-input').value);
+            if (!amount || amount < 10000) { showToast('Số tiền tối thiểu là 10,000đ', 'warn'); return; }
+            const method = document.getElementById('wallet-method-select').value;
+
+            const res = await fetch('/api/owner/wallet/transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: walletModalMode, amount, method })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(walletModalMode === 'deposit'
+                    ? `✅ Đã nạp ${formatMoney(amount)} vào ví!`
+                    : `✅ Đã rút ${formatMoney(amount)}! Tiền về trong 1-2 ngày.`, 'success');
+                closeWalletModal();
+                await loadWallet();
+            } else {
+                showToast(data.message || 'Có lỗi xảy ra!', 'error');
+            }
+        }
+
+        function formatMoney(n) { return '₫ ' + Number(n).toLocaleString('vi-VN'); }
+        function formatDate(str) {
+            const [y,m,d] = str.split('-');
+            return `${parseInt(d)} tháng ${parseInt(m)}, ${y}`;
+        }
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        document.getElementById('wallet-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeWalletModal();
+        });
+
+        window.addEventListener('load', loadWallet);
+    </script>
+}

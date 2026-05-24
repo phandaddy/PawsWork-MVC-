@@ -1,0 +1,130 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Lịch Làm Việc";
+    ViewData["ActivePage"] = "schedule";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Lịch Làm Việc 🗓️</div>
+        <div class="page-sub">Bảng phân ca thú cưng theo tuần</div>
+    </div>
+    <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="prevWeek()">‹ Tuần trước</button>
+        <span style="font-size:13px;font-weight:700;color:var(--brown-dark);align-self:center" id="week-label">Tuần 14–18/04/2025</span>
+        <button class="btn btn-ghost btn-sm" onclick="nextWeek()">Tuần sau ›</button>
+    </div>
+</div>
+
+<div id="conflict-warn" class="warn-banner hidden"></div>
+
+<div class="card mb-16">
+    <div class="card-hd"><span class="card-title">Chú thích</span></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:var(--orange-pale);border-left:3px solid var(--orange)"></div><span style="font-size:11px;color:var(--text-light)">Mèo</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:var(--blue-pale);border-left:3px solid var(--blue)"></div><span style="font-size:11px;color:var(--text-light)">Chó</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:var(--green-pale);border-left:3px solid var(--green)"></div><span style="font-size:11px;color:var(--text-light)">Khác</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div style="width:12px;height:12px;border-radius:3px;background:var(--red-pale);border-left:3px solid var(--red)"></div><span style="font-size:11px;color:var(--text-light)">Xung đột</span></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="sched-wrap">
+        <div class="sched-board sched-col-4" id="sched-board"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let weekOffset = 0;
+        let schedData = null;
+
+        async function loadSchedule() {
+            const res = await fetch(`/api/admin/schedule?weekOffset=${weekOffset}`);
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            schedData = await res.json();
+
+            document.getElementById('week-label').textContent =
+                `Tuần ${schedData.weekStart} – ${schedData.weekEnd}`;
+
+            renderSchedule();
+        }
+
+        function renderSchedule() {
+            const board = document.getElementById('sched-board');
+            if (!board || !schedData) return;
+
+            // Cảnh báo xung đột
+            const conflictWarn = document.getElementById('conflict-warn');
+            if (conflictWarn) {
+                if (schedData.conflicts.length > 0) {
+                    conflictWarn.classList.remove('hidden');
+                    conflictWarn.innerHTML = `⚠️ Phát hiện ${schedData.conflicts.length} xung đột ca làm! Kiểm tra và xử lý.`;
+                } else {
+                    conflictWarn.classList.add('hidden');
+                }
+            }
+
+            const days   = schedData.days;
+            const shifts = schedData.shifts;
+
+            // Header row
+            let html = `<div class="sched-hd"></div>`;
+            html += days.map(d =>
+                `<div class="sched-hd">${d.label}<br><span style="font-size:10px;font-weight:400;color:var(--text-light)">${d.date}</span></div>`
+            ).join('');
+
+            // Shift rows
+            shifts.forEach(sh => {
+                html += `<div class="sched-time">${sh.label}<br><span style="font-size:10px;font-weight:400;color:var(--text-light)">${sh.time}</span></div>`;
+                days.forEach(d => {
+                    const evs = schedData.bookings.filter(b =>
+                        b.shiftId === sh.id && b.dateStr === d.dateStr
+                    );
+                    const cellHtml = evs.length
+                        ? evs.map(b => {
+                            const cls = b.isConflict ? 'ev-conflict'
+                                : b.species === 'cat' ? 'ev-cat'
+                                : b.species === 'dog' ? 'ev-dog' : 'ev-other';
+                            return `<div class="sched-ev ${cls}"
+                                title="${b.petName} — ${b.owner}"
+                                onclick="showPetInfo('${b.petName}','${b.owner}','${b.status}')">
+                                ${b.emoji} ${b.petName}
+                            </div>`;
+                        }).join('')
+                        : '<div class="sched-empty">—</div>';
+                    html += `<div class="sched-cell">${cellHtml}</div>`;
+                });
+            });
+
+            board.className = `sched-board sched-col-${days.length + 1}`;
+            board.innerHTML = html;
+        }
+
+        function showPetInfo(name, owner, status) {
+            const statusText = { confirmed:'Đã xác nhận', pending:'Chờ xác nhận', cancelled:'Đã hủy' };
+            showToast(`${name} — ${owner} · ${statusText[status] || status}`, 'info');
+        }
+
+        async function prevWeek() {
+            weekOffset--;
+            await loadSchedule();
+        }
+
+        async function nextWeek() {
+            weekOffset++;
+            await loadSchedule();
+        }
+
+        function showToast(msg, type = '') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type] || '🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadSchedule);
+    </script>
+}

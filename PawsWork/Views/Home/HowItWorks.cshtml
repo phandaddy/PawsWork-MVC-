@@ -1,0 +1,239 @@
+﻿@{
+    Layout = null;
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawsWork — Cách Hoạt Động</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Lora:wght@400;600&display=swap"
+          rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <div class="landing">
+        <nav class="nav-bar">
+            <div class="logo"><span class="logo-paw">🐾</span> PawsWork</div>
+            <div class="nav-links">
+                <a asp-controller="Home" asp-action="Index" class="active">Trang Chủ</a>
+                <a asp-controller="Home" asp-action="HowItWorks">Cách Hoạt Động</a>
+                <a asp-controller="Home" asp-action="Blog">Blog</a>
+            </div>
+            <div class="nav-actions">
+                <button class="btn btn-primary"
+                        onclick="location.href='@Url.Action("Login", "Home")'">
+                    Đăng Nhập
+                </button>
+            </div>
+        </nav>
+
+        <div style="max-width: 800px; margin: 0 auto; padding: 60px 40px">
+            <div class="section-title">Cách Hoạt Động</div>
+            <div class="section-sub">
+                Quy trình đơn giản — chỉ 4 bước để bắt đầu kiếm tiền
+            </div>
+            <div style="
+                background: white;
+                border-radius: var(--radius-xl);
+                border: 1px solid var(--border);
+                padding: 32px;
+                ">
+                <div style="
+                    display: flex;
+                    gap: 28px;
+                    align-items: flex-start;
+                    margin-bottom: 32px;
+                    ">
+                    <div style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        background: var(--brown);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: white;
+                        flex-shrink: 0;
+                        ">
+                        1
+                    </div>
+                    <div>
+                        <div style="
+                            font-size: 18px;
+                            font-weight: 800;
+                            color: var(--brown-dark);
+                            margin-bottom: 6px;
+                            ">
+                            Đăng Ký Hồ Sơ Thú Cưng
+                        </div>
+                        <div style="
+                            font-size: 14px;
+                            color: var(--text-mid);
+                            line-height: 1.7;
+                            ">
+                            Tạo hồ sơ chi tiết cho thú cưng: ảnh, giống loài, lịch sử tiêm
+                            chủng. Đội ngũ bác sĩ sẽ xét duyệt trong 24-48 giờ.
+                        </div>
+                    </div>
+                </div>
+                <div style="
+                margin-left: 26px;
+                width: 2px;
+                height: 24px;
+                background: var(--border);
+                margin-bottom: 8px;
+                "></div>
+
+                <div style="
+                    display: flex;
+                    gap: 28px;
+                    align-items: flex-start;
+                    margin-bottom: 32px;
+                    ">
+                    <div style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        background: var(--orange-soft);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: white;
+                        flex-shrink: 0;
+                        ">
+                        2
+                    </div>
+                    <div>
+                        <div style="
+                            font-size: 18px;
+                            font-weight: 800;
+                            color: var(--brown-dark);
+                            margin-bottom: 6px;
+                            ">
+                            Đặt Lịch Làm Việc
+                        </div>
+                        <div style="
+                            font-size: 14px;
+                            color: var(--text-mid);
+                            line-height: 1.7;
+                            ">
+                            Chọn ngày, chọn ca (Ca 1: 9h-13h, Ca 2: 13h-17h, Ca 3: 17h-21h).
+                            Có thể hủy trước 8 tiếng miễn phí.
+                        </div>
+                    </div>
+                </div>
+                <div style="
+                margin-left: 26px;
+                width: 2px;
+                height: 24px;
+                background: var(--border);
+                margin-bottom: 8px;
+                "></div>
+
+                <div style="
+                    display: flex;
+                    gap: 28px;
+                    align-items: flex-start;
+                    margin-bottom: 32px;
+                    ">
+                    <div style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        background: var(--green-soft);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: white;
+                        flex-shrink: 0;
+                        ">
+                        3
+                    </div>
+                    <div>
+                        <div style="
+                            font-size: 18px;
+                            font-weight: 800;
+                            color: var(--brown-dark);
+                            margin-bottom: 6px;
+                            ">
+                            Theo Dõi Real-Time
+                        </div>
+                        <div style="
+                            font-size: 14px;
+                            color: var(--text-mid);
+                            line-height: 1.7;
+                            ">
+                            Trong ngày làm, xem Activity Log cập nhật liên tục: thú cưng ăn
+                            gì, chơi gì, đánh giá từ khách hàng.
+                        </div>
+                    </div>
+                </div>
+                <div style="
+                margin-left: 26px;
+                width: 2px;
+                height: 24px;
+                background: var(--border);
+                margin-bottom: 8px;
+                "></div>
+
+                <div style="display: flex; gap: 28px; align-items: flex-start">
+                    <div style="
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 50%;
+                        background: var(--blue-soft);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: #1a5e80;
+                        flex-shrink: 0;
+                        ">
+                        4
+                    </div>
+                    <div>
+                        <div style="
+                            font-size: 18px;
+                            font-weight: 800;
+                            color: var(--brown-dark);
+                            margin-bottom: 6px;
+                            ">
+                            Nhận Lương Tự Động 💰
+                        </div>
+                        <div style="
+                            font-size: 14px;
+                            color: var(--text-mid);
+                            line-height: 1.7;
+                            ">
+                            60,000đ/ca làm. Tiền chuyển thẳng vào Wallet. Xem lịch sử giao
+                            dịch, nạp/rút tiền bất kỳ lúc nào.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 40px; text-align: center">
+                <a asp-controller = "Home" asp-action="Login" class="btn btn-primary"
+                        style="padding: 14px 36px; font-size: 15px"
+                        onclick="location.href = 'onboard-3-login.html'">
+                    Bắt Đầu Ngay 🐾
+                </a>
+            </div>
+        </div>
+
+        <footer class="landing-footer">
+            <div class="logo"><span class="logo-paw">🐾</span> PawsWork</div>
+            <p>© 2025 PawsWork. Made with ❤️ for pets & café lovers.</p>
+        </footer>
+    </div>
+</body>
+</html>

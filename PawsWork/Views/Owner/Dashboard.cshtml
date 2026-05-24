@@ -1,0 +1,156 @@
+﻿@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActivePage"] = "dashboard";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title" id="owner-greeting">Xin chào, Linh! ☀️</div>
+        <div class="page-sub">Đây là những gì đang xảy ra với thú cưng của bạn hôm nay</div>
+    </div>
+    <button class="btn btn-orange btn-sm"
+            onclick="showPage('owner','booking',document.getElementById('si-owner-booking'))">
+        + Đặt Lịch Mới
+    </button>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card orange">
+        <div class="stat-icon">📅</div>
+        <div class="stat-value" id="stat-bookings">3</div>
+        <div class="stat-label">Lịch Đang Hoạt Động</div>
+        <div class="stat-change up" id="stat-bookings-change">↑ 1 so với tuần trước</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value" id="stat-wallet">₫840K</div>
+        <div class="stat-label">Số Dư Ví</div>
+        <div class="stat-change up" id="stat-wallet-change">↑ ₫120K tuần này</div>
+    </div>
+    <div class="stat-card pink">
+        <div class="stat-icon">🐱</div>
+        <div class="stat-value" id="stat-pets">4</div>
+        <div class="stat-label">Thú Cưng Đã Đăng Ký</div>
+        <div class="stat-change up" id="stat-pets-change">2 đang làm việc hôm nay</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon">⭐</div>
+        <div class="stat-value" id="stat-rating">4.8</div>
+        <div class="stat-label">Đánh Giá Trung Bình</div>
+        <div class="stat-change up" id="stat-rating-change">↑ 0.1 tháng này</div>
+    </div>
+</div>
+
+<!-- Lịch Hôm Nay -->
+<div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+        <span class="card-title">📅 Lịch Hôm Nay</span>
+        <span class="card-sub" id="today-date-label">17 tháng 4, 2025</span>
+    </div>
+    <div id="today-bookings-list"
+         style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;padding-right:4px">
+    </div>
+</div>
+
+<!-- Tổng Quan Thú Cưng -->
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">🐾 Tổng Quan Thú Cưng</span>
+    </div>
+    <div id="pet-overview-list"></div>
+</div>
+
+@section Scripts {
+    <script>
+        let pets = [];
+        let bookings = [];
+
+        async function loadDashboard() {
+            const res = await fetch('/api/owner/dashboard');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+
+            // Stats
+            document.getElementById('stat-bookings').textContent = data.activeBookings;
+            document.getElementById('stat-wallet').textContent =
+                data.walletBalance >= 1000
+                    ? '₫' + Math.round(data.walletBalance / 1000) + 'K'
+                    : '₫' + data.walletBalance;
+            document.getElementById('stat-pets').textContent = data.petCount;
+            document.getElementById('stat-rating').textContent =
+                data.avgRating > 0 ? data.avgRating : '—';
+
+            // Greeting
+            const h = new Date().getHours();
+            document.getElementById('owner-greeting').textContent =
+                `Xin chào, ${data.userName}! ${h < 12 ? '☀️' : h < 17 ? '🌤️' : '🌙'}`;
+
+            // Date
+            document.getElementById('today-date-label').textContent =
+                new Date().toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            pets = data.pets;
+            bookings = data.bookings;
+
+            renderTodayBookings();
+            renderPetOverview();
+        }
+
+        function formatMoney(n) {
+            return '₫' + Number(n).toLocaleString('vi-VN');
+        }
+
+        function renderTodayBookings() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayB = bookings.filter(b => b.date === today);
+            const container = document.getElementById('today-bookings-list');
+            if (!container) return;
+            if (todayB.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>Không có lịch làm hôm nay</p></div>';
+                return;
+            }
+            container.innerHTML = todayB.map(b => {
+                const statusMap = { confirmed: 'badge-approved', pending: 'badge-pending', cancelled: 'badge-rejected' };
+                const statusText = { confirmed: 'Đã Xác Nhận', pending: 'Chờ Xác Nhận', cancelled: 'Đã Hủy' };
+                const bgMap = { confirmed: 'var(--green-pale)', pending: 'var(--orange-pale)', cancelled: '#FDE8E8' };
+                return `<div style="display:flex;align-items:center;gap:10px;padding:10px;background:${bgMap[b.status]};border-radius:var(--radius-md)">
+                    <span style="font-size:22px">${b.petEmoji}</span>
+                    <div style="flex:1">
+                        <div style="font-size:13px;font-weight:700;color:var(--brown-dark)">${b.petName} — ${b.shiftLabel}</div>
+                        <div style="font-size:11px;color:var(--text-light)">${b.date} · ${formatMoney(b.cost)}</div>
+                    </div>
+                    <span class="badge ${statusMap[b.status]}">${statusText[b.status]}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderPetOverview() {
+            const container = document.getElementById('pet-overview-list');
+            if (!container) return;
+            if (pets.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">🐾</div><p>Chưa có thú cưng nào.</p></div>';
+                return;
+            }
+            const statusText = { working: 'Đang Làm', staying: 'Đang Ở', pending: 'Chờ Duyệt', rejected: 'Từ Chối' };
+            const statusBadge = { working: 'badge-working', staying: 'badge-staying', pending: 'badge-pending', rejected: 'badge-rejected' };
+            container.innerHTML = pets.map(p => `
+                <div class="pet-overview-item">
+                    <div class="pet-ov-emoji">${p.emoji}</div>
+                    <div class="pet-ov-info">
+                        <div class="pet-ov-name">${p.name} <span style="font-size:12px;color:var(--text-light)">· ${p.breed}</span></div>
+                        <div class="pet-ov-sub">${p.ageDisplay}</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        ${p.rating > 0
+                            ? `<span style="font-size:13px;font-weight:700;color:var(--orange-soft)">⭐ ${p.rating}</span>`
+                            : '<span style="font-size:12px;color:var(--text-light)">Chưa có rating</span>'}
+                        <span class="badge ${statusBadge[p.status]}">${statusText[p.status]}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.addEventListener('load', loadDashboard);
+    </script>
+}

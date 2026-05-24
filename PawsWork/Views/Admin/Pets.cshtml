@@ -1,0 +1,252 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Tất Cả Thú Cưng";
+    ViewData["ActivePage"] = "pets";
+}
+
+<div class="page-hd">
+    <div>
+        <div class="page-title">Tất Cả Thú Cưng 🐾</div>
+        <div class="page-sub">Quản lý toàn bộ hồ sơ thú cưng đã đăng ký</div>
+    </div>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap" id="pets-filter-chips">
+    <div class="chip active" onclick="filterAllPets('all',this)">Tất cả (4)</div>
+    <div class="chip" onclick="filterAllPets('working',this)">Đang làm việc ✅</div>
+    <div class="chip" onclick="filterAllPets('approved',this)">Đã duyệt 🏠</div>
+    <div class="chip" onclick="filterAllPets('pending',this)">Chờ duyệt ⏳</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px" id="all-pets-grid"></div>
+
+@section Scripts {
+    <script>
+        let allPets = [];
+        let currentStatus = 'all';
+
+        async function loadAllPets(status) {
+            currentStatus = status || 'all';
+            const res = await fetch(`/api/admin/pets?status=${currentStatus}`);
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+            allPets = data.pets;
+
+            // Cập nhật chip labels
+            document.querySelectorAll('#pets-filter-chips .chip')[0].textContent = `Tất cả (${data.counts.all})`;
+            document.querySelectorAll('#pets-filter-chips .chip')[1].textContent = `Đang làm việc ✅ (${data.counts.working})`;
+            document.querySelectorAll('#pets-filter-chips .chip')[3].textContent = `Chờ duyệt ⏳ (${data.counts.pending})`;
+
+            renderAllPets();
+        }
+
+        function renderAllPets() {
+            const grid = document.getElementById('all-pets-grid');
+            if (!grid) return;
+
+            if (!allPets.length) {
+                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-light)">Không có thú cưng nào</div>';
+                return;
+            }
+
+            const stMap = {
+                working:  { cls:'bg-work', lbl:'Đang làm' },
+                staying:  { cls:'bg-work', lbl:'Đang ở' },
+                approved: { cls:'bg-ok',   lbl:'Đã duyệt' },
+                pending:  { cls:'bg-pend', lbl:'Chờ duyệt' },
+                rejected: { cls:'bg-rej',  lbl:'Từ chối' }
+            };
+
+            grid.innerHTML = allPets.map(p => {
+                const st = stMap[p.status] || { cls:'bg-info', lbl:'?' };
+                const stars = [1,2,3,4,5].map(s =>
+                    `<span class="star ${s <= Math.round(p.rating) ? 'filled' : ''}">★</span>`).join('');
+                const bg = p.species === 'cat' ? 'linear-gradient(135deg,#FDE8C8,#F4C89A)'
+                         : p.species === 'dog' ? 'linear-gradient(135deg,#E3F4FB,#B5D8EF)'
+                         : p.species === 'rabbit' ? 'linear-gradient(135deg,#FDE8EE,#F4B8C8)'
+                         : 'linear-gradient(135deg,#EAF4E0,#C0DD97)';
+
+                return `<div class="pet-card">
+                    <div class="pet-img" style="background:${bg};${p.photoUrl ? 'padding:0;overflow:hidden' : ''}">
+                        ${p.photoUrl
+                            ? `<img src="${p.photoUrl}" style="width:100%;height:100%;object-fit:cover">`
+                            : p.emoji}
+                    </div>
+                    <div class="pet-body">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                            <div>
+                                <div class="pet-name">${p.name}</div>
+                                <div class="pet-breed">${p.breed} · ${p.ageDisplay}</div>
+                            </div>
+                            <span class="badge ${st.cls}">${st.lbl}</span>
+                        </div>
+                        <div style="font-size:11px;color:var(--text-light);margin-top:4px">${p.owner}</div>
+                        ${p.rating > 0
+                            ? `<div class="stars mt-4">${stars}
+                               <span style="font-size:10px;color:var(--text-light);margin-left:3px">${p.rating.toFixed(1)}</span></div>`
+                            : '<div style="font-size:10px;color:var(--text-light);margin-top:4px">Chưa có đánh giá</div>'}
+                        ${p.rating > 0 && p.rating < 2.5
+                            ? `<div style="background:var(--yellow-pale);border-radius:5px;padding:4px 7px;
+                                          font-size:10px;font-weight:700;color:var(--yellow-dark);margin-top:7px">
+                                   ⚠️ Rating thấp
+                               </div>` : ''}
+                        <div style="display:flex;gap:6px;margin-top:10px">
+                            <button class="btn btn-ghost btn-xs" style="flex:1"
+                                    onclick="openPetDetail(${p.id})">Chi tiết</button>
+                            ${p.status === 'pending'
+                                ? `<button class="btn btn-primary btn-xs" style="flex:1"
+                                           onclick="quickApprove(${p.id},'${p.name}')">Duyệt ✓</button>`
+                                : ''}
+                            ${p.rating > 0 && p.rating < 2.5
+                                ? `<button class="btn btn-xs btn-orange"
+                                           onclick="openReportModal(${p.id})">📤</button>`
+                                : ''}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function filterAllPets(f, el) {
+            document.querySelectorAll('#pets-filter-chips .chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            loadAllPets(f);
+        }
+
+        function openPetDetail(id) {
+            const p = allPets.find(x => x.id === id);
+            if (!p) return;
+            const stMap = {
+                working:  { cls:'bg-work', lbl:'Đang làm' },
+                staying:  { cls:'bg-work', lbl:'Đang ở' },
+                approved: { cls:'bg-ok',   lbl:'Đã duyệt' },
+                pending:  { cls:'bg-pend', lbl:'Chờ duyệt' },
+                rejected: { cls:'bg-rej',  lbl:'Từ chối' }
+            };
+            const st = stMap[p.status] || { cls:'bg-info', lbl:'?' };
+            const stars = [1,2,3,4,5].map(s =>
+                `<span class="star ${s <= Math.round(p.rating) ? 'filled' : ''}">★</span>`).join('');
+            const reviews = p.reviews?.length
+                ? p.reviews.map(r => `
+                    <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px;margin-bottom:7px">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+                            <div style="font-size:12px;font-weight:700">${r.guest}</div>
+                            <div>${[1,2,3,4,5].map(s =>
+                                `<span class="star ${s<=r.stars?'filled':''}">★</span>`).join('')}
+                            </div>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-mid)">"${r.text}"</div>
+                        <div style="font-size:10px;color:var(--text-light);margin-top:4px">${r.date}</div>
+                    </div>`).join('')
+                : '<div style="text-align:center;padding:12px;font-size:12px;color:var(--text-light)">Chưa có đánh giá</div>';
+
+            document.getElementById('pd-title').textContent = `${p.emoji} ${p.name} — Chi tiết hồ sơ`;
+            document.getElementById('pd-body').innerHTML = `
+                <div style="display:flex;gap:16px;margin-bottom:16px;align-items:flex-start">
+                    <div style="width:88px;height:88px;border-radius:var(--r-lg);overflow:hidden;
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:48px;flex-shrink:0;background:var(--cream-dark)">
+                        ${p.photoUrl
+                            ? `<img src="${p.photoUrl}" style="width:100%;height:100%;object-fit:cover">`
+                            : p.emoji}
+                    </div>
+                    <div style="flex:1">
+                        <div style="font-size:18px;font-weight:800;color:var(--brown-dark)">${p.name}</div>
+                        <div style="font-size:13px;color:var(--text-mid);margin-top:2px">${p.breed} · ${p.ageDisplay}</div>
+                        <div class="stars mt-4">${stars}
+                            <span style="font-size:11px;color:var(--text-light);margin-left:4px">
+                                ${p.rating.toFixed(1)} (${p.totalReviews} đánh giá)
+                            </span>
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:7px">
+                            <span class="badge ${st.cls}">${st.lbl}</span>
+                            <span class="badge bg-info">${p.owner}</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);
+                            border-radius:var(--r-md);overflow:hidden;margin-bottom:14px">
+                    <div style="padding:9px 13px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)">
+                        <div style="font-size:10px;color:var(--text-light);font-weight:700">SỨC KHỎE</div>
+                        <div style="font-size:13px;font-weight:700;color:var(--green-dark);margin-top:2px">
+                            ${p.health === 'excellent' ? 'Xuất sắc' : p.health === 'good' ? 'Tốt' : 'Cần theo dõi'}
+                        </div>
+                    </div>
+                    <div style="padding:9px 13px;border-bottom:1px solid var(--border)">
+                        <div style="font-size:10px;color:var(--text-light);font-weight:700">TIÊM CHỦNG</div>
+                        <div style="font-size:13px;font-weight:700;margin-top:2px;
+                                    color:${p.vaccinated ? 'var(--green-dark)' : 'var(--red-dark)'}">
+                            ${p.vaccinated ? 'Đủ' : 'Cần cập nhật'}
+                        </div>
+                    </div>
+                    <div style="padding:9px 13px;border-right:1px solid var(--border)">
+                        <div style="font-size:10px;color:var(--text-light);font-weight:700">NGÀY NỘP</div>
+                        <div style="font-size:13px;font-weight:700;margin-top:2px">${p.submitDate}</div>
+                    </div>
+                    <div style="padding:9px 13px">
+                        <div style="font-size:10px;color:var(--text-light);font-weight:700">GHI CHÚ</div>
+                        <div style="font-size:12px;font-weight:600;margin-top:2px;color:var(--text-mid)">
+                            ${p.notes || '—'}
+                        </div>
+                    </div>
+                </div>
+                <div style="font-size:13px;font-weight:700;color:var(--brown-dark);margin-bottom:10px">
+                    Đánh giá từ khách hàng
+                </div>
+                ${reviews}
+                ${p.status === 'pending' ? `
+                <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+                    <button class="btn btn-danger btn-sm"
+                        onclick="rejectFromDetail(${p.id},'${p.name}')">Từ chối</button>
+                    <button class="btn btn-primary btn-sm"
+                        onclick="approveFromDetail(${p.id},'${p.name}')">Phê duyệt ✓</button>
+                </div>` : ''}
+            `;
+            openModal('modal-pet-detail');
+        }
+
+        async function quickApprove(id, name) {
+            const res = await fetch(`/api/admin/pets/${id}/approve`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`✅ Đã duyệt ${name}!`, 'success');
+                await loadAllPets(currentStatus);
+            } else showToast('Có lỗi xảy ra!', 'error');
+        }
+
+        async function approveFromDetail(id, name) {
+            closeModal('modal-pet-detail');
+            await quickApprove(id, name);
+        }
+
+        async function rejectFromDetail(id, name) {
+            closeModal('modal-pet-detail');
+            const res = await fetch(`/api/admin/pets/${id}/reject`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`Đã từ chối ${name}.`, 'warn');
+                await loadAllPets(currentStatus);
+            } else showToast('Có lỗi xảy ra!', 'error');
+        }
+
+        function openReportModal(id) {
+            showToast('Chức năng báo cáo đang phát triển...', 'info');
+        }
+
+        function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+        function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+        });
+
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️', info:'ℹ️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation='tIn .28s ease reverse'; setTimeout(()=>t.remove(),280); }, 3200);
+        }
+
+        window.addEventListener('load', () => loadAllPets('all'));
+    </script>
+}

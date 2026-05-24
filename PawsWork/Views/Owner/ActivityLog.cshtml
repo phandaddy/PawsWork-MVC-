@@ -1,0 +1,135 @@
+@{
+    Layout = "~/Views/Shared/_OwnerLayout.cshtml";
+    ViewData["Title"] = "Nhật Ký Hoạt Động";
+    ViewData["ActivePage"] = "activity";
+}
+
+<div class="section-row">
+    <div>
+        <div class="page-title">Nhật Ký Hoạt Động 📋</div>
+        <div class="page-sub">Theo dõi hoạt động thú cưng trong ngày</div>
+    </div>
+    <div style="display:flex;gap:8px">
+        <select class="form-select" style="width:140px;padding:7px 12px;font-size:13px"
+                id="activity-pet-filter" onchange="filterActivities()">
+            <option value="all">Tất cả thú cưng</option>
+        </select>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+    <div class="stat-card orange"><div class="stat-icon">⏰</div><div class="stat-value">8h</div><div class="stat-label">Giờ Làm Hôm Nay</div></div>
+    <div class="stat-card green"><div class="stat-icon">😊</div><div class="stat-value" id="stat-guests">24</div><div class="stat-label">Khách Tương Tác</div></div>
+    <div class="stat-card blue"><div class="stat-icon">⭐</div><div class="stat-value" id="stat-rating-today">4.9</div><div class="stat-label">Rating Hôm Nay</div></div>
+    <div class="stat-card pink"><div class="stat-icon">📸</div><div class="stat-value">12</div><div class="stat-label">Ảnh Chụp</div></div>
+</div>
+
+<!-- Timeline -->
+<div class="card">
+    <div class="card-header">
+        <span class="card-title" id="timeline-date-label">Timeline Hôm Nay — 17/04/2025</span>
+    </div>
+    <div class="timeline" id="activity-timeline"></div>
+</div>
+
+<!-- Modal: Đánh giá khách -->
+<div class="modal-overlay" id="review-modal"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:600;
+            align-items:center;justify-content:center">
+    <div class="modal" style="background:white;border-radius:var(--radius-xl);
+                               padding:28px;width:100%;max-width:460px;box-shadow:var(--shadow-lg)">
+        <div class="modal-header" style="display:flex;justify-content:space-between;
+                                          align-items:center;margin-bottom:20px">
+            <div style="font-size:18px;font-weight:800;color:var(--brown-dark)">Đánh Giá Từ Khách ⭐</div>
+            <span class="modal-close" style="cursor:pointer;font-size:20px;color:var(--text-light)"
+                  onclick="closeReviewModal()">✕</span>
+        </div>
+        <div id="review-modal-content"></div>
+        <div class="modal-actions" style="margin-top:16px">
+            <button class="btn btn-outline" onclick="closeReviewModal()">Đóng</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let pets = [];
+        let activities = [];
+
+        async function loadActivities() {
+            const res = await fetch('/api/owner/activities');
+            if (!res.ok) { window.location.href = '/Home/Login'; return; }
+            const data = await res.json();
+            pets = data.pets;
+            activities = data.activities;
+
+            // Stats
+            document.getElementById('stat-guests').textContent = data.totalActivities;
+            document.getElementById('stat-rating-today').textContent = data.avgRatingToday > 0 ? data.avgRatingToday : '—';
+
+            // Date label
+            const d = new Date();
+            const label = document.getElementById('timeline-date-label');
+            if (label) label.textContent = `Timeline Hôm Nay — ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+
+            renderPetFilter();
+            renderActivityTimeline();
+        }
+
+        function renderPetFilter() {
+            const select = document.getElementById('activity-pet-filter');
+            if (!select) return;
+            // Xóa option cũ (giữ "Tất cả")
+            while (select.options.length > 1) select.remove(1);
+            pets.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.emoji} ${p.name}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderActivityTimeline() {
+            const select = document.getElementById('activity-pet-filter');
+            const petFilter = select ? select.value : 'all';
+            const filtered = petFilter === 'all'
+                ? activities
+                : activities.filter(a => a.petId === parseInt(petFilter));
+
+            const container = document.getElementById('activity-timeline');
+            if (!container) return;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>Không có hoạt động nào hôm nay</p></div>';
+                return;
+            }
+
+            const emojiMap = { eat:'🍽️', play:'🎮', sleep:'😴', health:'🩺', work:'💼' };
+
+            container.innerHTML = filtered.map(a => `
+                <div class="tl-item">
+                    <div class="tl-dot ${a.type}">${emojiMap[a.type] || '📌'}</div>
+                    <div class="tl-content">
+                        <div class="tl-time">${a.time} · ${a.petEmoji} ${a.petName}</div>
+                        <div class="tl-title">${a.title}</div>
+                        <div class="tl-desc">${a.desc}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterActivities() { renderActivityTimeline(); }
+
+        function showToast(msg, type='') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            const icons = { success:'✅', error:'❌', warn:'⚠️' };
+            t.innerHTML = `<span>${icons[type]||'🔔'}</span><span style="flex:1">${msg}</span>`;
+            document.getElementById('toaster').appendChild(t);
+            setTimeout(() => { t.style.animation = 'tIn .28s ease reverse'; setTimeout(() => t.remove(), 280); }, 3200);
+        }
+
+        window.addEventListener('load', loadActivities);
+    </script>
+}

@@ -1,0 +1,158 @@
+﻿@{
+    Layout = null;
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawsWork — Đăng Nhập</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Lora:wght@400;600&display=swap"
+          rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <div id="page-login"
+         style="
+        min-height: 100vh;
+        background: var(--cream);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        ">
+        <div style="margin-bottom: 32px; text-align: center; cursor: pointer">
+            <div style="font-size: 48px">🐾</div>
+            <div style="
+                font-family: &quot;Lora&quot;, serif;
+                font-size: 26px;
+                font-weight: 600;
+                color: var(--brown-dark);
+                ">
+                PawsWork
+            </div>
+        </div>
+
+        <div style="
+            background: white;
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border);
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow-lg);
+            ">
+            <div style="
+                font-size: 22px;
+                font-weight: 800;
+                color: var(--brown-dark);
+                margin-bottom: 4px;
+                ">
+                Chào mừng trở lại 👋
+            </div>
+            <div style="font-size: 14px; color: var(--text-light); margin-bottom: 28px">
+                Đăng nhập vào tài khoản của bạn
+            </div>
+
+            <div id="login-error"
+                 style="
+                display: none;
+                background: #fde8e8;
+                border: 1px solid #f4736a;
+                border-radius: var(--radius-md);
+                padding: 10px 14px;
+                font-size: 13px;
+                color: #a03030;
+                font-weight: 600;
+                margin-bottom: 16px;
+                ">
+                ❌ Sai tài khoản hoặc mật khẩu. Vui lòng thử lại.
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email"
+                       class="form-input"
+                       id="login-email"
+                       placeholder="email@example.com" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mật khẩu</label>
+                <div style="position: relative">
+                    <input type="password"
+                           class="form-input"
+                           id="login-password"
+                           placeholder="••••••••" />
+                    <span id="pwd-eye"
+                          onclick="togglePwd()"
+                          style="
+                    position: absolute;
+                    right: 12px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    cursor: pointer;
+                    font-size: 16px;
+                    color: var(--text-light);
+                    ">👁</span>
+                </div>
+            </div>
+
+            <button class="btn btn-primary"
+                    style="
+                width: 100%;
+                justify-content: center;
+                padding: 13px;
+                font-size: 15px;
+                margin-top: 4px;
+                "
+                    onclick="doLogin()">
+                Đăng Nhập →
+            </button>
+                </div>
+            </div>
+
+        <div style="margin-top: 20px; text-align: center">
+            <a asp-controller="Home" asp-action="Index"
+               style="
+            font-size: 13px;
+            color: var(--text-light);
+            text-decoration: none;
+            ">← Về trang chủ</a>
+        </div>
+    </div>
+
+    <script>
+            function togglePwd() {
+              const input = document.getElementById("login-password");
+              const eye = document.getElementById("pwd-eye");
+              input.type = input.type === "password" ? "text" : "password";
+              eye.textContent = input.type === "password" ? "👁" : "🙈";
+            }
+
+            async function doLogin() {
+                const email = document.getElementById("login-email").value;
+                const pass = document.getElementById("login-password").value;
+
+                try {
+                    const res = await fetch("/api/auth/login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email, password: pass })
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        // Dùng replace thay vì href để tránh bị chặn
+                        document.location.replace(data.redirect);
+                    } else {
+                        document.getElementById("login-error").style.display = "block";
+                    }
+                } catch (err) {
+                    console.error(err);
+                    document.getElementById("login-error").style.display = "block";
+                }
+            }
+    </script>
+</body>
+</html>

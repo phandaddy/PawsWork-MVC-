@@ -1,0 +1,218 @@
+﻿@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PawsWork — Blog</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Lora:wght@400;600&display=swap"
+          rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <div class="landing">
+        <nav class="nav-bar">
+            <div class="logo"><span class="logo-paw">🐾</span> PawsWork</div>
+            <div class="nav-links">
+                <a asp-controller="Home" asp-action="Index" class="active">Trang Chủ</a>
+                <a asp-controller="Home" asp-action="HowItWorks">Cách Hoạt Động</a>
+                <a asp-controller="Home" asp-action="Blog">Blog</a>
+            </div>
+            <div class="nav-actions">
+                <button class="btn btn-primary"
+                        onclick="location.href='@Url.Action("Login", "Home")'">
+                    Đăng Nhập
+                </button>
+            </div>
+        </nav>
+
+        <div style="max-width: 960px; margin: 0 auto; padding: 60px 40px">
+            <div class="section-title">Tin Tức & Cập Nhật 📰</div>
+            <div class="section-sub">Những điều mới nhất từ PawsWork Café</div>
+            <div style="
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
+                ">
+                <!-- Card 1 -->
+                <div style="
+                    background: white;
+                    border-radius: var(--radius-lg);
+                    border: 1px solid var(--border);
+                    overflow: hidden;
+                    transition: all 0.25s;
+                    "
+                     onmouseover="
+                    this.style.transform = 'translateY(-4px)';
+                    this.style.boxShadow = 'var(--shadow-md)';
+                    "
+                     onmouseout="
+                    this.style.transform = '';
+                    this.style.boxShadow = '';
+                    ">
+                    <div style="
+                        height: 120px;
+                        background: linear-gradient(135deg, #fdebd0, #f4c89a);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 56px;
+                        ">
+                        💰
+                    </div>
+                    <div style="padding: 18px">
+                        <span class="badge badge-approved"
+                              style="margin-bottom: 10px; display: inline-flex">🆕 Mới nhất</span>
+                        <div style="
+                            font-size: 15px;
+                            font-weight: 700;
+                            color: var(--brown-dark);
+                            margin-bottom: 8px;
+                            line-height: 1.4;
+                            ">
+                            Cập nhật bảng lương — Tháng 5/2025
+                        </div>
+                        <div style="
+                            font-size: 13px;
+                            color: var(--text-mid);
+                            line-height: 1.6;
+                            margin-bottom: 10px;
+                            ">
+                            Mức lương cơ bản tăng 15%: 60,000đ/ca làm. Thú cưng xuất sắc
+                            nhận thêm bonus...
+                        </div>
+                        <div style="
+                            font-size: 11px;
+                            color: var(--text-light);
+                            font-weight: 600;
+                            ">
+                            16 tháng 4, 2025
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div style="
+                    background: white;
+                    border-radius: var(--radius-lg);
+                    border: 1px solid var(--border);
+                    overflow: hidden;
+                    transition: all 0.25s;
+                    "
+                     onmouseover="
+                    this.style.transform = 'translateY(-4px)';
+                    this.style.boxShadow = 'var(--shadow-md)';
+                    "
+                     onmouseout="
+                    this.style.transform = '';
+                    this.style.boxShadow = '';
+                    ">
+                    <div style="
+                        height: 120px;
+                        background: linear-gradient(135deg, #eaf4e0, #c0dd97);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 56px;
+                        ">
+                        🐾
+                    </div>
+                    <div style="padding: 18px">
+                        <span class="badge badge-working"
+                              style="margin-bottom: 10px; display: inline-flex">🌟 Tiêu Biểu</span>
+                        <div style="
+                            font-size: 15px;
+                            font-weight: 700;
+                            color: var(--brown-dark);
+                            margin-bottom: 8px;
+                            line-height: 1.4;
+                            ">
+                            Mochi — Nhân viên tháng 3
+                        </div>
+                        <div style="
+                            font-size: 13px;
+                            color: var(--text-mid);
+                            line-height: 1.6;
+                            margin-bottom: 10px;
+                            ">
+                            Bé mèo Anh lông ngắn chiếm trọn trái tim 1,200 lượt khách trong
+                            tháng 3!
+                        </div>
+                        <div style="
+                            font-size: 11px;
+                            color: var(--text-light);
+                            font-weight: 600;
+                            ">
+                            2 tháng 4, 2025
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div style="
+                    background: white;
+                    border-radius: var(--radius-lg);
+                    border: 1px solid var(--border);
+                    overflow: hidden;
+                    transition: all 0.25s;
+                    "
+                     onmouseover="
+                    this.style.transform = 'translateY(-4px)';
+                    this.style.boxShadow = 'var(--shadow-md)';
+                    "
+                     onmouseout="
+                    this.style.transform = '';
+                    this.style.boxShadow = '';
+                    ">
+                    <div style="
+                        height: 120px;
+                        background: linear-gradient(135deg, #fde8ee, #f4b8c8);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 56px;
+                        ">
+                        📣
+                    </div>
+                    <div style="padding: 18px">
+                        <span class="badge badge-pending"
+                              style="margin-bottom: 10px; display: inline-flex">📢 Thông báo</span>
+                        <div style="
+                            font-size: 15px;
+                            font-weight: 700;
+                            color: var(--brown-dark);
+                            margin-bottom: 8px;
+                            line-height: 1.4;
+                            ">
+                            Mở cơ sở 2 tại Quận 7
+                        </div>
+                        <div style="
+                            font-size: 13px;
+                            color: var(--text-mid);
+                            line-height: 1.6;
+                            margin-bottom: 10px;
+                            ">
+                            PawsWork mở rộng! Cơ sở Quận 7 tuyển 20 thú cưng bán thời gian
+                            từ tháng 6.
+                        </div>
+                        <div style="
+                            font-size: 11px;
+                            color: var(--text-light);
+                            font-weight: 600;
+                            ">
+                            28 tháng 3, 2025
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="landing-footer">
+            <div class="logo"><span class="logo-paw">🐾</span> PawsWork</div>
+            <p>© 2025 PawsWork. Made with ❤️ for pets & café lovers.</p>
+        </footer>
+    </div>
+</body>
+</html>
